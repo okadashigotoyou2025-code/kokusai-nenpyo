@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>国際政治・国際経済年表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 年表アプリ共通テンプレート（戦後日本年表・国際政治経済年表で同じものを使う）
+   中身（題名・分野・時代・データ）は build.py が config.json と TSV から差しこむ */
+:root{color-scheme:light dark;--bg:light-dark(#E8F4F8,#0E1B22);--ink:light-dark(#1A3040,#E2EDF2);--sub:light-dark(#43606F,#A9BFCA);--card:light-dark(#FFFFFF,#16262F);--line:light-dark(#C8E0EB,#2A4250);--th:light-dark(#C8E0EB,#21404F);--acc:light-dark(#2E7D9A,#6FC0DC);--accd:light-dark(#1C5F78,#9AD4E8);--onacc:light-dark(#FFFFFF,#0E1B22);--mock:light-dark(#B23A48,#F08C98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left));padding-right:max(16px,4vw,env(safe-area-inset-right))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:4px}
+h1{font-size:clamp(26px,4.4vw,40px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.lead{margin:0;color:var(--sub);font-size:15px}
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;padding-top:8px}
+.tab{appearance:none;border:0;background:none;padding:12px 18px;min-height:48px;font-size:17px;font-weight:700;color:var(--sub);border-radius:12px 12px 0 0;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--card);color:var(--accd);box-shadow:inset 0 -3px 0 var(--acc)}
+@media (max-width:440px){.tabs .wrap{gap:2px}.tab{padding:12px 10px;font-size:16px}}
+</style>
+<header class="wrap">
+  <h1>国際政治・国際経済 年表</h1>
+  <p class="lead">使い方：①迷ったら「頻出だけ」を押す　②最初の出来事をタップして「なぜ起きた？」を読む　③「次の出来事 →」で進む　④「年代順クイズ」で確かめる</p>
+</header>
+<nav class="tabs" aria-label="表示の切り替え">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" id="tab-timeline" aria-controls="view-timeline" aria-selected="true">年表</button>
+    <button class="tab" role="tab" id="tab-terms" aria-controls="view-terms" aria-selected="false" tabindex="-1">用語・事件</button>
+    <button class="tab" role="tab" id="tab-quiz" aria-controls="view-quiz" aria-selected="false" tabindex="-1">年代順クイズ</button>
+  </div>
+</nav>
+
+<style>
+.tl-band{padding-top:12px}
+.ovh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px}
+.ovh h2{margin:0;font-size:17px}
+.ovh small{font-weight:400;font-size:13px;color:var(--sub)}
+.lgd{font-size:13px;color:var(--sub);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.lgd i{width:12px;height:12px;border-radius:50%;background:var(--mock);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--mock)}
+.mini{position:relative;height:104px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.mseg{position:absolute;top:54px;height:20px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,8px 50%)}
+.mst{position:absolute;width:2px;transform:translateX(-1px);bottom:50px;border-radius:2px}
+.mst::before{content:"";position:absolute;left:-3px;top:-6px;width:8px;height:8px;border-radius:50%;background:inherit}
+.mst.mk::before{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--mock)}
+.mlab{position:absolute;bottom:6px;transform:translateX(-50%);font-size:13px;color:var(--sub);white-space:nowrap}
+.mlab.first{transform:none;left:8px!important}
+.mlab.last{transform:none;left:auto!important;right:8px}
+.vp{position:absolute;top:4px;bottom:28px;border:2px solid var(--ink);border-radius:10px;pointer-events:none;background:color-mix(in srgb,var(--ink) 6%,transparent);transition:left .08s,width .08s}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px;padding-bottom:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip svg{width:20px;height:20px}
+.chip[aria-pressed=true]{background:var(--th);border-color:var(--acc);color:var(--accd)}
+.chip.mockchip{color:var(--mock)}
+.chip.mockchip[aria-pressed=true]{border-color:var(--mock);color:var(--mock);background:color-mix(in srgb,var(--mock) 12%,var(--card))}
+.search{flex:1 1 220px;display:flex}
+.search input{width:100%;min-height:44px;font-size:16px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.ctl{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:space-between;padding:4px 0 8px}
+.ctl .filters{flex:1 1 560px;padding:4px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0}
+.grp{display:flex;gap:6px;align-items:center}
+.btn{min-width:48px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:700;cursor:pointer;padding:0 12px}
+.btn[aria-pressed=true]{background:var(--th);border-color:var(--acc);color:var(--accd)}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{font-size:13px;color:var(--sub);margin:0}
+.strip{position:relative;height:clamp(360px,calc(100svh - 372px),540px);overflow-x:auto;overflow-y:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.track{position:relative;height:100%}
+.band{position:absolute;top:calc(50% - 17px);height:34px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%,16px 50%)}
+.elab{position:absolute;top:calc(50% - 14px);height:28px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;border:0}
+.elab small{font-weight:400;color:var(--sub);font-size:13px}
+.ring{position:absolute;top:calc(50% - 9px);width:18px;height:18px;border-radius:50%;background:var(--card);border:4px solid;transform:translateX(-9px);pointer-events:none}
+.pin{position:absolute;border:0;background:none;padding:0;cursor:pointer;text-align:left;color:var(--ink)}
+.pc{position:absolute;left:0;width:56px;height:56px;border-radius:50%;border:5px solid;background:var(--card);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.pc svg{width:26px;height:26px}
+.pc .mdot{position:absolute;right:-6px;top:-6px;width:20px;height:20px;border-radius:50%;background:var(--mock);border:3px solid var(--card);box-shadow:0 0 0 1px var(--mock)}
+.ps{position:absolute;left:26px;width:4px;border-radius:2px}
+.pt{position:absolute;left:40px;right:0;display:flex;flex-direction:column}
+.pin.up .pc{top:0}.pin.up .ps{top:52px;bottom:0}.pin.up .pt{top:62px;bottom:6px;justify-content:flex-end}
+.pin.dn .pc{bottom:0}.pin.dn .ps{top:0;bottom:52px}.pin.dn .pt{top:6px;bottom:62px;justify-content:flex-start}
+.py{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.01em;white-space:nowrap}
+.py small{font-size:13px;font-weight:400;color:var(--sub);margin-left:6px}
+.ptt{font-size:14px;line-height:1.45;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pin:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:12px}
+.pin:active .pc{transform:scale(.94)}
+.era-h{margin:26px 0 8px;padding:14px 16px;border-radius:14px;background:var(--th);border-left:8px solid}
+.era-h h2{margin:0;font-size:22px;line-height:1.2}
+.era-h p{margin:4px 0 0;font-size:15px}
+.ev{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:4px 14px;width:100%;text-align:left;border:1px solid var(--line);border-left:6px solid;background:var(--card);border-radius:14px;padding:14px 16px;margin:8px 0;cursor:pointer}
+.yr{font-size:26px;font-weight:700;line-height:1;color:var(--ink);white-space:nowrap}
+.mo{display:block;font-size:13px;color:var(--sub);font-weight:400;margin-top:4px}
+.ev h3{margin:0;font-size:18px;line-height:1.35}
+.ev p{margin:4px 0 0;color:var(--sub);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.tag.mk{color:var(--mock);background:color-mix(in srgb,var(--mock) 10%,var(--card))}
+.empty{padding:30px;text-align:center;color:var(--sub)}
+@media (min-width:900px){.list{columns:2;column-gap:20px}.ev{break-inside:avoid}.era-h{column-span:all}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21v-9m4 9v-9m6 9v-9m4 9v-9M3 10h18L12 3z"/></symbol>
+  <symbol id="i-eco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 20v-6m5 6V8m5 12v-9m5-7l-6 5-4-3-6 5"/></symbol>
+  <symbol id="i-int" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
+  <symbol id="i-soc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17" cy="9" r="2.5"/><path d="M16 21v-1a4 4 0 0 1 5-3.9"/></symbol>
+  <symbol id="i-sec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-reg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="5"/><circle cx="16" cy="9" r="5"/><circle cx="12" cy="16" r="5"/></symbol>
+  <symbol id="i-glb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l8-8"/></symbol>
+</svg>
+<section id="view-timeline" role="tabpanel" aria-labelledby="tab-timeline">
+<div class="wrap tl-band">
+  <div class="ovh"><h2>全体図　<small>タップするとその年へ</small></h2><span class="lgd" id="lgd"></span></div>
+  <div class="mini" id="mini" aria-label="年表の全体図"></div>
+  <div class="ctl">
+  <div class="filters" id="filters"></div>
+  <div class="bar">
+    <div class="grp" role="group" aria-label="表示の形">
+      <button class="btn" id="v-strip" aria-pressed="true">横の年表</button>
+      <button class="btn" id="v-list" aria-pressed="false">リスト</button>
+    </div>
+  </div>
+  </div>
+</div>
+<div class="wrap" style="padding-top:4px">
+  <div class="strip" id="strip"><div class="track" id="track"></div></div>
+  <div id="list" hidden></div>
+</div>
+</section>
+
+<style>
+.terms-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:16px;padding-bottom:10px}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;font-weight:700}
+.switch input{width:22px;height:22px;accent-color:var(--acc)}
+.progress{font-size:15px;color:var(--sub)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding-bottom:40px}
+.tm{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px;cursor:pointer;position:relative}
+.tm h3{margin:0;font-size:18px;line-height:1.35;padding-right:2.2em}
+.tm .y{font-size:13px;color:var(--sub);margin-top:2px}
+.tm p{margin:6px 0 0;font-size:15px}
+.tm .cover{margin:6px 0 0;font-size:15px;color:var(--sub);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+.tm .ok{position:absolute;top:12px;right:12px;font-size:13px;font-weight:700;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:1px 8px}
+</style>
+<section id="view-terms" role="tabpanel" aria-labelledby="tab-terms" hidden>
+<div class="wrap">
+  <div class="terms-top">
+    <div class="search"><input id="q2" type="search" aria-label="用語をさがす"></div>
+    <label class="switch"><input type="checkbox" id="quiz">説明をかくして確認する</label>
+    <span class="progress" id="progress"></span>
+  </div>
+  <div class="filters" id="filters2"></div>
+  <div class="tgrid" id="tgrid"></div>
+</div>
+</section>
+
+<style>
+.qtop{padding-top:16px}
+.qlead{margin:0 0 4px;font-size:17px;font-weight:700}
+.qsub{margin:0 0 6px;font-size:14px;color:var(--sub)}
+.qcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));padding-top:6px}
+.qc{display:flex;gap:12px;align-items:flex-start;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:14px;min-height:88px;cursor:pointer}
+.qc.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.qc:disabled{cursor:default}
+.qn{flex:none;width:40px;height:40px;border-radius:50%;border:2px dashed var(--sub);display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--sub)}
+.qc.on .qn{border:0;background:var(--acc);color:var(--onacc)}
+.qt b{display:block;font-size:17px;line-height:1.4}
+.qt small{display:block;color:var(--sub);font-size:14px;margin-top:2px}
+.qres{margin-top:14px;border-radius:14px;padding:12px 16px;background:var(--card);border:2px solid var(--acc)}
+.qres.bad{border-color:var(--mock)}
+.qv{margin:0 0 8px;font-size:20px;font-weight:700}
+.qres.good .qv{color:var(--accd)}.qres.bad .qv{color:var(--mock)}
+.qans{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.qa{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;cursor:pointer}
+.qy{font-size:22px;font-weight:700;line-height:1.1}
+.qy small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:2px}
+.qa b{display:block;font-size:16px;line-height:1.4}
+.qm{display:inline-block;margin-top:2px;font-size:13px;font-weight:700}
+.qm.ok{color:var(--accd)}.qm.ng{color:var(--mock)}
+.glab{font-size:13px;font-weight:700;color:var(--sub);align-self:center}
+.qfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0 40px}
+.btn.big{min-height:52px;font-size:17px;padding:0 24px;background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+</style>
+<section id="view-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+<div class="wrap">
+  <div class="qtop">
+    <p class="qlead">古い出来事から順にタップしよう</p>
+    <p class="qsub">古い順に 1・2・3…とタップします（もう一度タップで取り消し）。全部えらぶと答え合わせが出ます。分からないときは「答えを見る」。何度でもやり直せて、記録は残りません。</p>
+    <div class="filters">
+      <span class="glab">問題の数</span><div class="grp" role="group" aria-label="問題の数"><button class="btn" data-qn="3">3つ</button><button class="btn" data-qn="4">4つ</button></div>
+      <span class="glab">出る範囲</span><div class="grp" role="group" aria-label="出る範囲"><button class="btn" data-qs="all">すべてから</button><button class="btn" data-qs="mock" id="qs-mock"></button></div>
+    </div>
+  </div>
+  <div id="qbox" aria-live="polite"></div>
+  <div class="qfoot"><span id="qfoot"></span><span class="progress" id="qscore"></span></div>
+</div>
+</section>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(10,25,33,.45);z-index:40;display:none}
+.scrim.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:88dvh;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .28s ease;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.open{transform:none}
+@media (min-width:760px){.sheet{left:50%;right:auto;width:min(720px,92vw);bottom:auto;top:50%;border-radius:20px;max-height:86dvh;transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.sheet.open{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}}
+.sh-top{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 10px;border-bottom:1px solid var(--line)}
+.sh-top .meta{flex:1}
+.sh-year{font-size:15px;font-weight:700;color:var(--acc)}
+.sh-top h2{margin:2px 0 0;font-size:clamp(20px,3vw,26px);line-height:1.3}
+.x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer;line-height:1}
+.sh-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 20px 16px;overscroll-behavior:contain}
+.blk{margin:14px 0}
+.blk h4{margin:0 0 4px;font-size:15px;color:var(--accd);display:flex;align-items:center;gap:8px}
+.blk h4::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--acc)}
+.blk p{margin:0;font-size:16px;line-height:1.75}
+.blk.trapb{background:color-mix(in srgb,var(--mock) 8%,var(--card));border:1px solid color-mix(in srgb,var(--mock) 35%,transparent);border-radius:12px;padding:10px 14px}
+.blk.trapb h4{color:var(--mock)}.blk.trapb h4::before{background:var(--mock)}
+.blk.mockb{background:var(--th);border-radius:12px;padding:10px 14px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.lk{border:1px solid var(--acc);color:var(--accd);background:var(--card);border-radius:999px;padding:6px 14px;min-height:44px;font-size:15px;font-weight:700;cursor:pointer}
+.sh-foot{display:flex;gap:8px;padding:10px 20px 14px;border-top:1px solid var(--line)}
+.nav{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:700;cursor:pointer}
+.nav:disabled{opacity:.4}
+.mark{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--acc);background:var(--card);color:var(--accd);font-size:15px;font-weight:700;cursor:pointer}
+.mark[aria-pressed=true]{background:var(--th)}
+footer{padding-bottom:max(30px,env(safe-area-inset-bottom));font-size:13px;color:var(--sub)}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" aria-hidden="true">
+  <div class="sh-top"><div class="meta"><div class="sh-year" id="sh-year"></div><h2 id="sh-title"></h2><div id="sh-sub" style="font-size:15px;color:var(--sub);margin-top:2px"></div><div class="tags" id="sh-tags"></div></div><button class="x" id="close" aria-label="閉じる">×</button></div>
+  <div class="sh-body" id="sh-body"></div>
+  <div class="sh-foot" id="sh-foot"></div>
+</div>
+
+<footer class="wrap">
+  <p id="foot"></p>
+</footer>
+
+<script>
+{
+const CFG={"out": "国際政治経済年表.html", "doctitle": "国際政治・国際経済年表", "h1": "国際政治・国際経済 年表", "lead": "使い方：①迷ったら「頻出だけ」を押す　②最初の出来事をタップして「なぜ起きた？」を読む　③「次の出来事 →」で進む　④「年代順クイズ」で確かめる", "store": "kokusai-nenpyo", "cats": {"sec": {"n": "国際政治", "icon": "sec", "l": "#2E6FA8", "d": "#7DB7EA"}, "eco": {"n": "国際経済", "icon": "eco", "l": "#A8581A", "d": "#E6A15F"}, "reg": {"n": "地域統合", "icon": "reg", "l": "#2F7D55", "d": "#7BCB9E"}, "glb": {"n": "人権・環境・南北", "icon": "glb", "l": "#8A4F80", "d": "#DDA1D2"}}, "eras": [{"id": "e0", "n": "国際社会のなりたち", "a": 1600, "b": 1945, "w": 14, "col": "#7A6A58", "r": "〜1945年", "s": "主権国家体制、国際法、国際連盟、世界恐慌とブロック経済"}, {"id": "e1", "n": "冷戦の始まり", "a": 1945, "b": 1955, "col": "#B8457A", "s": "国際連合とブレトン・ウッズ体制、東西の分断"}, {"id": "e2", "n": "冷戦の緊張と第三世界", "a": 1955, "b": 1971, "col": "#C9952B", "s": "キューバ危機、核軍縮の始まり、南北問題、ヨーロッパ統合"}, {"id": "e3", "n": "ドル危機とデタント", "a": 1971, "b": 1985, "col": "#7B4B2A", "s": "変動相場制、石油危機、緊張緩和と新冷戦"}, {"id": "e4", "n": "冷戦の終結", "a": 1985, "b": 1992, "col": "#2F9384", "s": "プラザ合意、INF全廃条約、ベルリンの壁崩壊、ソ連解体"}, {"id": "e5", "n": "グローバル化と地域統合", "a": 1992, "b": 2008, "col": "#2D62A8", "s": "WTO・EU・ユーロ、民族紛争とテロ、地球環境"}, {"id": "e6", "n": "多極化と新しい対立", "a": 2008, "b": 2027, "col": "#C0573E", "s": "金融危機とG20、新興国の台頭、保護主義、ウクライナ侵攻"}], "mini": {"wide": [1625, 1945, 1955, 1965, 1975, 1985, 1995, 2005, 2015, 2025], "narrow": [1625, 1965, 1985, 2005, 2025]}, "mock": {"chip": "頻出だけ", "head": "よく問われるポイント", "flag": "頻出", "tag": "頻出", "quiz": "頻出から"}, "searchEv": "出来事をさがす（例：核、ドル、EU、難民）", "searchTm": "用語をさがす（例：拒否権、関税、難民）", "footer": "内容は高校「政治・経済」の教科書・資料集の標準的な記述にそろえています。2024年以降の出来事は報道・公表資料にもとづきます（2026年12月時点）。「頻出」の印は、共通テスト・センター試験で問われやすい分野の目安（作成者の判断）です。1945年より前は、全体図では縮めて描いています。日本国内の政治・経済は「戦後日本 政治・経済年表」にまとめています。", "termTab": "用語"};
+const EV=[{"id": "i1625", "y": 1625, "m": "", "c": "sec", "t": "グロティウス『戦争と平和の法』", "s": "「国際法の父」が戦争にもルールを説く", "bg": "ヨーロッパは三十年戦争（1618〜48年）のさなかで、宗教をめぐるはげしい戦争が続いていた。", "d": "オランダのグロティウスが、自然法の考え方から、戦争のときにも国家が守るべきルールがあると説いた。", "af": "国家どうしの関係をルール（法）で決める「国際法」の考え方が広がった。", "mock": "「国際法の父」＝グロティウス。著書は『戦争と平和の法』『海洋自由論』", "terms": ["kokusaiho"]}, {"id": "i1648", "y": 1648, "m": "10月", "c": "sec", "t": "ウェストファリア条約", "s": "主権国家体制の出発点とされる", "bg": "三十年戦争を終わらせるため、ヨーロッパの国々が講和会議を開いた。", "d": "各国が、自国の領域では他の国から支配されない「主権」をもつことを認め合った。", "af": "のちに、対等な主権国家が並び立つ国際社会（主権国家体制）の出発点とされた。", "mock": "主権国家体制の出発点＝ウェストファリア条約（1648年）", "terms": ["shuken", "kokusaiho"]}, {"id": "i1817", "y": 1817, "m": "", "c": "eco", "t": "リカードの比較生産費説", "s": "得意なものに特化して交換すれば両国が得をする", "bg": "産業革命が進むイギリスで、穀物の輸入を制限する穀物法をめぐって論争があった。", "d": "リカードは『経済学および課税の原理』で、各国が相対的に安く生産できる商品に特化して貿易すれば、両国とも利益を得ると説いた。", "af": "自由貿易を支える理論になった。", "mock": "比較生産費説の計算問題（労働量の表を読む）がよく出る", "terms": ["hikaku"]}, {"id": "i1841", "y": 1841, "m": "", "c": "eco", "t": "リストの保護貿易論", "s": "遅れて工業化する国は自国の産業を守るべき", "bg": "イギリスより工業化が遅れたドイツでは、自由貿易のままでは自国の産業が育たないと考えられた。", "d": "リストは『経済学の国民的体系』で、発展段階が遅れた国は、関税などで幼稚産業を保護すべきだと説いた。", "af": "保護貿易の理論として、のちの途上国の工業化政策にも影響を与えた。ポイント：リカード＝自由貿易、リスト＝保護貿易", "mock": "", "terms": ["hogo"]}, {"id": "i1920", "y": 1920, "m": "1月", "c": "sec", "t": "国際連盟の発足", "s": "初めての集団安全保障の機関", "bg": "第一次世界大戦の反省から、アメリカのウィルソン大統領が「14か条の平和原則」（1918年）で、平和を守る国際機関をつくろうと提案した。", "d": "本部はスイスのジュネーブ。総会と理事会の議決は原則として全会一致。違反国への制裁は経済制裁が中心だった。", "af": "アメリカは議会の反対で加盟しなかった。日本・ドイツ・イタリアは脱退し、第二次世界大戦を防げなかった。", "mock": "国際連盟と国際連合のちがい（全会一致と多数決、経済制裁と軍事的措置）", "terms": ["renmei", "shudan"]}, {"id": "i1928", "y": 1928, "m": "8月", "c": "sec", "t": "不戦条約（ケロッグ・ブリアン協定）", "s": "国家の政策としての戦争を放棄", "bg": "第一次世界大戦の被害が大きく、戦争そのものを禁止しようという動きが強まった。", "d": "パリで調印された。国際紛争を解決する手段として、また国家の政策の手段として、戦争をしないことを約束した。", "af": "自衛の戦争は禁止されず、違反への制裁もなかった。日本国憲法9条の考え方にもつながっている。", "mock": "", "terms": ["fusen"]}, {"id": "i1929", "y": 1929, "m": "10月", "c": "eco", "t": "世界恐慌とブロック経済", "s": "保護主義が広がり、第二次世界大戦の一因に", "bg": "ニューヨークの株価の大暴落から、世界的な大不況が始まった。", "d": "イギリスやフランスは、本国と植民地で経済圏（ブロック）をつくり、外の国には高い関税をかけた。各国は通貨の切り下げ競争もした。", "af": "世界の貿易が縮み、植民地の少ない国は対外進出を強めた。この反省がIMF・GATTの体制につながった。", "mock": "ブロック経済への反省→IMF・GATT", "terms": ["block", "hogo"]}, {"id": "i1941", "y": 1941, "m": "8月", "c": "sec", "t": "大西洋憲章", "s": "米英が戦後の平和の原則を示す", "bg": "第二次世界大戦のさなか、アメリカとイギリスが戦後の世界のあり方を話し合った。", "d": "ローズベルト大統領とチャーチル首相が、領土を広げないこと、民族自決、貿易の自由、新しい安全保障の仕組みなどを宣言した。", "af": "国際連合をつくる構想の出発点になった。", "mock": "", "terms": ["kokuren"]}, {"id": "i1944", "y": 1944, "m": "7月", "c": "eco", "t": "ブレトン・ウッズ協定", "s": "IMFと世界銀行をつくる約束", "bg": "1930年代のブロック経済と通貨の切り下げ競争が、戦争の原因になったという反省があった。", "d": "アメリカのブレトン・ウッズで44か国が合意した。為替の安定をめざすIMF（国際通貨基金）と、戦後の復興と開発に資金を貸すIBRD（国際復興開発銀行、世界銀行）をつくることにした。", "af": "金1オンス＝35ドルでドルと金の交換を保証し、各国の通貨をドルに固定した（金・ドル本位制、固定相場制）。", "mock": "IMF＝為替の安定と国際収支が赤字の国への短期融資、IBRD＝復興・開発への長期融資", "terms": ["bw", "imf", "ibrd"]}, {"id": "i1945", "y": 1945, "m": "10月", "c": "sec", "t": "国際連合の発足", "s": "51か国で出発。安保理に強い権限", "bg": "1945年6月、サンフランシスコ会議で国連憲章が採択された。", "d": "10月24日に51か国で発足した。安全保障理事会では5つの常任理事国（アメリカ・イギリス・フランス・ソ連・中国）が拒否権をもつ。総会は1国1票の多数決で決める。", "af": "本部はニューヨーク。平和をこわす国に対し、経済制裁に加えて軍事的措置もとれる仕組みにした。武力の行使は原則として禁止され、例外は安保理が決める措置と、憲章51条の自衛権だけである。", "mock": "常任理事国の拒否権（大国一致の原則）、総会の決議は勧告にとどまる", "terms": ["kokuren", "anpori", "kyohiken", "shudan", "jieiken"]}, {"id": "i1946", "y": 1946, "m": "3月", "c": "sec", "t": "「鉄のカーテン」演説", "s": "チャーチルが東西の分断を警告", "bg": "大戦後、ソ連が東ヨーロッパの国々で共産党の政権をつくっていった。", "d": "イギリスのチャーチル前首相がアメリカで、バルト海からアドリア海まで「鉄のカーテン」がおろされていると演説した。東西のあいだに見えない壁ができた、というたとえである。", "af": "東西の対立（冷戦）がはっきりしてきた。", "mock": "", "terms": ["reisen"]}, {"id": "i1947", "y": 1947, "m": "3〜6月", "c": "sec", "t": "トルーマン・ドクトリンとマーシャル・プラン", "s": "アメリカの「封じ込め政策」", "bg": "ギリシャやトルコで共産主義の勢力がのび、アメリカは影響が広がることを警戒した。", "d": "3月、トルーマン大統領が共産主義の拡大を防ぐ方針（封じ込め政策）を示した。6月、マーシャル国務長官がヨーロッパの復興を援助する計画（マーシャル・プラン）を発表した。", "af": "ソ連は対抗して、コミンフォルム（1947年）、コメコン（経済相互援助会議、1949年）をつくった。", "mock": "西側と東側の対応（マーシャル・プラン↔コメコン、NATO↔ワルシャワ条約機構）", "terms": ["reisen"]}, {"id": "i1947b", "y": 1947, "m": "10月", "c": "eco", "t": "GATT（関税と貿易に関する一般協定）", "s": "自由・無差別・多角の自由貿易", "bg": "ブロック経済の反省から、関税を下げて貿易を広げる仕組みが求められた。", "d": "23か国が調印し、1948年に発効した。関税の引き下げ、輸入数量制限の原則禁止、最恵国待遇（すべての加盟国を同じ条件で扱う）などを定めた。", "af": "多国間の交渉（ラウンド）で関税を下げていった。1995年にWTOへ発展した。", "mock": "GATTの3原則「自由・無差別・多角」、最恵国待遇と内国民待遇", "terms": ["gatt", "round"]}, {"id": "i1948", "y": 1948, "m": "5月", "c": "sec", "t": "イスラエルの建国と第1次中東戦争", "s": "パレスチナ問題の始まり", "bg": "国連総会は1947年、パレスチナをユダヤ人とアラブ人の国に分ける分割案を決議した。", "d": "イスラエルが建国を宣言すると、周りのアラブ諸国が攻めこみ、第1次中東戦争になった。", "af": "多くのパレスチナ人が故郷を追われ、難民になった。中東戦争は1973年の第4次まで続いた。", "mock": "", "terms": ["palestine", "nanmin"]}, {"id": "i1948b", "y": 1948, "m": "12月", "c": "glb", "t": "世界人権宣言", "s": "すべての人と国が守るべき人権の基準", "bg": "第二次世界大戦中のナチスによる大量虐殺などへの反省があった。", "d": "国連総会で採択された。自由権に加え、社会保障を受ける権利などの社会権も示した。", "af": "法的な拘束力はなかったため、1966年に条約の形をとる国際人権規約がつくられた。", "mock": "宣言（拘束力なし）→規約（条約、拘束力あり）", "terms": ["jinken"]}, {"id": "i1949", "y": 1949, "m": "4月", "c": "sec", "t": "NATO（北大西洋条約機構）の結成", "s": "西側の軍事同盟", "bg": "1948年、ソ連が西ベルリンへの道路と鉄道を止めた（ベルリン封鎖）。", "d": "アメリカ・カナダと西ヨーロッパの国々がつくった。1か国への攻撃を全体への攻撃とみなし、共同で防衛する（集団防衛）。", "af": "1949年に東西ドイツが分かれて成立し、10月には中華人民共和国が成立した。冷戦はアジアにも広がった。", "mock": "", "terms": ["nato", "reisen", "jieiken"]}, {"id": "i1950", "y": 1950, "m": "6月", "c": "sec", "t": "朝鮮戦争", "s": "冷戦の中で、実際に戦う戦争が起きた", "bg": "朝鮮半島は北緯38度線を境に、北をソ連、南をアメリカが占領し、1948年に南北別々の国ができた。", "d": "北朝鮮が韓国に侵攻した。ソ連が欠席した安保理の決議で、アメリカ中心の「国連軍」が韓国を支援した。中国は義勇軍を送り北朝鮮を支援した。", "af": "1953年に休戦協定が結ばれたが、いまも平和条約はなく、南北の分断が続いている。ポイント：ここでの「国連軍」は、国連憲章が定める正式な国連軍ではない", "mock": "", "terms": ["kokurengun", "reisen"]}, {"id": "i1950b", "y": 1950, "m": "11月", "c": "sec", "t": "「平和のための結集」決議", "s": "安保理が動けないとき、総会が勧告できる", "bg": "朝鮮戦争のころから、常任理事国の拒否権で安保理が何も決められないことが問題になった。", "d": "国連総会が採択した。安保理が拒否権で機能しないとき、総会が緊急特別総会を開き、加盟国に集団的措置（軍事的措置をふくむ）を勧告できるとした。", "af": "1956年のスエズ動乱や、2022年のロシアのウクライナ侵攻でも、この決議にもとづく緊急特別総会が開かれた。", "mock": "総会の決議は「勧告」で、法的な拘束力はない", "terms": ["heiwakesshu", "kyohiken", "anpori"]}, {"id": "i1951", "y": 1951, "m": "7月", "c": "glb", "t": "難民条約の採択", "s": "迫害されるおそれのある国へ送り返さない", "bg": "第二次世界大戦で、ヨーロッパに大量の難民が生まれた。", "d": "人種・宗教・政治的意見などを理由に迫害を受けるおそれがある人を「難民」と定めて保護を求めた。迫害のおそれがある国へ送り返さない「ノン・ルフールマンの原則」を定めた。", "af": "1967年の議定書で、地域と時期の限定がなくなった。日本は1981年に加入した。保護は国連難民高等弁務官事務所（UNHCR）が中心になって行う。", "mock": "条約上の難民に、経済的な理由で国を出た人や国内避難民はふくまれない", "terms": ["nanmin"]}, {"id": "i1954", "y": 1954, "m": "6月", "c": "sec", "t": "平和五原則", "s": "中国の周恩来とインドのネルーが確認", "bg": "アジアでは植民地から独立した国々が、東西どちらにも属さない道を探していた。", "d": "周恩来首相とネルー首相が会談し、領土と主権の尊重、相互不可侵、内政不干渉、平等互恵、平和共存を確認した。", "af": "翌年のアジア・アフリカ会議の平和十原則に受け継がれた。", "mock": "", "terms": ["daisan"]}, {"id": "i1955", "y": 1955, "m": "4月", "c": "sec", "t": "アジア・アフリカ会議（バンドン会議）", "s": "第三世界が平和十原則を宣言", "bg": "独立したばかりのアジア・アフリカの国々が、東西の冷戦に巻きこまれない道を求めた。", "d": "インドネシアのバンドンに29か国が集まり、反植民地主義や平和共存などの平和十原則を採択した。", "af": "東西どちらにもつかない「第三世界」の結束が強まり、1961年の非同盟諸国首脳会議につながった。", "mock": "", "terms": ["daisan"]}, {"id": "i1955b", "y": 1955, "m": "5月", "c": "sec", "t": "ワルシャワ条約機構の結成", "s": "東側の軍事同盟", "bg": "1955年、西ドイツがNATOに加盟して再軍備した。", "d": "ソ連と東ヨーロッパの国々がつくった。", "af": "NATOとワルシャワ条約機構が向き合う東西の対立が固まった。冷戦後の1991年に解散した。", "mock": "", "terms": ["wpo", "nato"]}, {"id": "i1955c", "y": 1955, "m": "7月", "c": "glb", "t": "ラッセル・アインシュタイン宣言", "s": "科学者が核兵器の廃絶を訴える", "bg": "1954年、アメリカのビキニ環礁での水爆実験で、日本の漁船・第五福竜丸が被ばくした。", "d": "哲学者ラッセルと物理学者アインシュタインら11人の科学者が、核戦争は人類を滅ぼすと警告し、紛争の平和的解決を求めた。", "af": "同じ年、日本で第1回原水爆禁止世界大会が開かれた。1957年には、科学者が核兵器の問題を話し合うパグウォッシュ会議が始まった。", "mock": "", "terms": ["kaku"]}, {"id": "i1956", "y": 1956, "m": "10〜11月", "c": "sec", "t": "スエズ動乱と初の国連緊急軍", "s": "PKO（国連平和維持活動）の始まり", "bg": "エジプトがスエズ運河の国有化を宣言し、イギリス・フランス・イスラエルが軍事行動をとった（第2次中東戦争）。同じころ、ソ連はハンガリーの民主化運動を軍事力でおさえた。", "d": "安保理が英仏の拒否権で動けなかったため、緊急特別総会が開かれ、停戦を監視する国連緊急軍（UNEF）が送られた。", "af": "国連憲章に定めのないPKOの仕組みが広がった。当事者の同意、中立、自衛以外に武器を使わないことが原則とされた。", "mock": "PKOは国連憲章に明文の規定がない（「6章半」の活動とよばれる）", "terms": ["pko", "heiwakesshu"]}, {"id": "i1958", "y": 1958, "m": "1月", "c": "reg", "t": "EEC（ヨーロッパ経済共同体）の発足", "s": "関税をなくす共同市場へ", "bg": "1952年に、フランス・西ドイツなど6か国が石炭と鉄鋼を共同で管理するECSC（ヨーロッパ石炭鉄鋼共同体）をつくっていた。", "d": "1957年のローマ条約にもとづき、6か国で発足した。域内の関税をなくし、域外には共通の関税をかける関税同盟をめざした。同時にEURATOM（ヨーロッパ原子力共同体）もできた。", "af": "1967年に3つの共同体が統合され、EC（ヨーロッパ共同体）になった。", "mock": "ECSC→EEC→EC→EUの流れ", "terms": ["ec"]}, {"id": "i1960", "y": 1960, "m": "9月", "c": "glb", "t": "OPEC（石油輸出国機構）の結成", "s": "産油国が石油の利益を取りもどす", "bg": "中東などの石油は、欧米の巨大な石油会社（国際石油資本、メジャー）が支配していた。", "d": "イラン・イラク・クウェート・サウジアラビア・ベネズエラの5か国がつくった。", "af": "自国の資源は自国で管理するという資源ナショナリズムが強まり、1973年の石油危機につながった。", "mock": "", "terms": ["shigen"]}, {"id": "i1960b", "y": 1960, "m": "12月", "c": "glb", "t": "「アフリカの年」と植民地独立付与宣言", "s": "アフリカで17か国が独立", "bg": "第二次世界大戦の後、アジア・アフリカで民族自決の動きが強まった。", "d": "1960年、アフリカで17か国が独立した。国連総会は植民地独立付与宣言を採択した。", "af": "国連の加盟国が大きくふえ、総会では途上国が多数をしめるようになった。南北問題が国際社会の大きな課題になった。", "mock": "", "terms": ["nanboku"]}, {"id": "i1961", "y": 1961, "m": "8月", "c": "sec", "t": "ベルリンの壁の建設", "s": "東西分断の象徴", "bg": "東ドイツから西ベルリンを通って西側へ逃げる人があとを絶たなかった。", "d": "東ドイツが、西ベルリンのまわりを囲む壁をつくった。", "af": "1989年に崩壊するまで、ベルリンの壁は東西分断の象徴になった。", "mock": "", "terms": ["reisen"]}, {"id": "i1961b", "y": 1961, "m": "9月", "c": "sec", "t": "第1回非同盟諸国首脳会議", "s": "東西どちらの同盟にも入らない", "bg": "アジア・アフリカの新しい独立国の多くは、冷戦に巻きこまれることをさけたかった。", "d": "ユーゴスラビアのベオグラードで、25か国が集まって開かれた。", "af": "東西どちらの軍事同盟にも入らない「非同盟主義」の流れになった。", "mock": "", "terms": ["daisan"]}, {"id": "i1961c", "y": 1961, "m": "9月", "c": "eco", "t": "OECD（経済協力開発機構）の発足", "s": "先進国のクラブ。DACで途上国を援助", "bg": "マーシャル・プランを受け入れるための機関（OEEC）を、アメリカ・カナダも加えてつくり直した。", "d": "経済成長、途上国への援助、貿易の拡大を目的とする。下部の開発援助委員会（DAC）が、先進国のODA（政府開発援助）を調整する。", "af": "日本は1964年に加盟した。ポイント：DAC＝先進国のODAを調整する委員会", "mock": "", "terms": ["oecd", "oda"]}, {"id": "i1962", "y": 1962, "m": "10月", "c": "sec", "t": "キューバ危機", "s": "米ソが核戦争の寸前に", "bg": "1959年のキューバ革命の後、キューバはソ連に近づいた。", "d": "ソ連がキューバに核ミサイル基地をつくっていることが分かり、アメリカは海上封鎖をした。ソ連がミサイルを撤去し、核戦争はさけられた。", "af": "1963年、米ソの首脳を直接結ぶ電話（ホットライン）がひかれ、部分的核実験禁止条約が結ばれた。", "mock": "", "terms": ["reisen", "kaku"]}, {"id": "i1963", "y": 1963, "m": "8月", "c": "sec", "t": "部分的核実験禁止条約（PTBT）", "s": "地下以外での核実験を禁止", "bg": "大気中の核実験で放射性物質が地球全体に広がり、批判が高まっていた。", "d": "アメリカ・イギリス・ソ連が調印した。大気圏内・宇宙空間・水中での核実験を禁止した。", "af": "地下核実験は禁止されなかった。フランスと中国は参加しなかった。すべての核爆発実験を禁止するのはCTBT（1996年）。", "mock": "", "terms": ["ptbt", "ctbt", "kaku"]}, {"id": "i1964", "y": 1964, "m": "3月", "c": "glb", "t": "第1回UNCTAD（国連貿易開発会議）", "s": "途上国が「援助より貿易を」", "bg": "途上国は一次産品（農産物や鉱物）の輸出にたよっていた。価格が不安定で、先進国との格差が広がっていた（南北問題）。", "d": "プレビッシュ事務局長の報告をもとに、一次産品の価格の安定、途上国の製品への特恵関税、先進国の援助の目標などが話し合われた。", "af": "南北問題を話し合う場になった。1970年代のNIEO（新国際経済秩序）の要求につながった。", "mock": "「援助より貿易を」、特恵関税（途上国の製品だけ関税を低くする）", "terms": ["unctad", "nanboku"]}, {"id": "i1965", "y": 1965, "m": "2月", "c": "sec", "t": "ベトナム戦争（北爆の開始）", "s": "アメリカが本格的に介入", "bg": "南北に分かれたベトナムで、南ベトナム政府と、北ベトナムが支える解放勢力が戦っていた。", "d": "アメリカが北ベトナムへの爆撃（北爆）を始め、大規模な地上軍を送った。", "af": "戦費がふくらみ、ドルの信用が下がった（→1971年のニクソン・ショック）。1973年にアメリカ軍が撤退し、1975年にベトナムは統一された。", "mock": "", "terms": ["reisen"]}, {"id": "i1966", "y": 1966, "m": "12月", "c": "glb", "t": "国際人権規約の採択", "s": "世界人権宣言を条約にした", "bg": "世界人権宣言には法的な拘束力がなかった。", "d": "国連総会で採択された。社会権規約（A規約）と自由権規約（B規約）、選択議定書からなる。1976年に発効した。", "af": "日本は1979年に批准したが、一部を留保した。自由権規約の違反を個人が国連に直接訴えられる選択議定書は、批准していない。", "mock": "A規約＝社会権、B規約＝自由権。日本は選択議定書を批准していない", "terms": ["kiyaku", "jinken"]}, {"id": "i1967", "y": 1967, "m": "7月", "c": "reg", "t": "EC（ヨーロッパ共同体）の発足", "s": "3つの共同体を1つに", "bg": "6か国は、ECSC・EEC・EURATOMの3つの共同体をつくっていた。", "d": "3つの共同体の機関を統合し、ECとした。1968年に関税同盟が完成した。", "af": "1973年にイギリスなどが加わって9か国になった。1993年のEUにつながった。", "mock": "", "terms": ["ec"]}, {"id": "i1967b", "y": 1967, "m": "8月", "c": "reg", "t": "ASEAN（東南アジア諸国連合）の結成", "s": "東南アジアの地域協力", "bg": "冷戦のもとで、東南アジアの国々は地域の安定と経済の発展を求めた。", "d": "インドネシア・マレーシア・フィリピン・シンガポール・タイの5か国がつくった。", "af": "冷戦後にベトナムなども加わり10か国になった（2025年に東ティモールが加わり11か国）。1993年からAFTA（ASEAN自由貿易地域）を進めた。", "mock": "", "terms": ["asean"]}, {"id": "i1968", "y": 1968, "m": "7月", "c": "sec", "t": "NPT（核拡散防止条約）の調印", "s": "核兵器を持つ国をふやさない", "bg": "米・ソ・英・仏・中が核兵器をもち、さらに広がることが心配された。", "d": "1967年より前に核実験をした5か国を「核兵器国」とし、それ以外の国が核兵器をもつことを禁じた。核兵器国には核軍縮の交渉を、非核兵器国にはIAEA（国際原子力機関）の査察の受け入れを義務づけた。", "af": "1970年に発効し、1995年に無期限延長された。インド・パキスタン・イスラエルは加盟せず、北朝鮮は2003年に脱退を宣言した。", "mock": "核兵器国5か国＝安保理の常任理事国と同じ。不平等だという批判がある", "terms": ["npt", "iaea", "kaku"]}, {"id": "i1969", "y": 1969, "m": "7月", "c": "eco", "t": "SDR（特別引出権）の創設", "s": "ドル不足を補う「IMFの準備資産」", "bg": "ドルが世界に出回らないと貿易がふえないが、出回るほどドルと金の交換への信用は下がるという矛盾があった（流動性のジレンマ）。", "d": "IMF協定を改正し、加盟国が必要なときに他の国から外貨を引き出せる権利（SDR）をつくった。", "af": "1970年に初めて配分された。ドルの不安はおさまらず、1971年のニクソン・ショックにいたった。ポイント：「流動性のジレンマ」がブレトン・ウッズ体制の弱点", "mock": "", "terms": ["sdr", "imf", "bw"]}, {"id": "i1971", "y": 1971, "m": "8月", "c": "eco", "t": "ニクソン・ショック", "s": "ドルと金の交換を停止", "bg": "ベトナム戦争の戦費や、海外への投資・援助でドルが流出し、アメリカの金の保有量が減った。", "d": "ニクソン大統領がドルと金の交換停止を発表した。12月のスミソニアン協定で、ドルを切り下げて固定相場制を立て直した（円は1ドル＝308円）。", "af": "ドルの信用はもどらず、1973年に主要国は変動相場制へ移った。", "mock": "1ドル＝360円→308円→変動相場制の順番", "terms": ["nixon", "smithsonian", "bw"]}, {"id": "i1971b", "y": 1971, "m": "10月", "c": "sec", "t": "中華人民共和国が国連の代表権を得る", "s": "台湾（中華民国）は国連を去る", "bg": "国連の発足から、中国の代表は中華民国（台湾）がつとめていた。", "d": "国連総会で、中華人民共和国を中国の代表とする決議（アルバニア決議）が採択された。安保理の常任理事国の席も中華人民共和国に移った。", "af": "1972年にニクソン大統領が中国を訪問し、日本も日中共同声明で国交を正常化した。", "mock": "", "terms": []}, {"id": "i1972", "y": 1972, "m": "5月", "c": "sec", "t": "SALTⅠ（第1次戦略兵器制限条約）", "s": "米ソが核兵器の数に上限", "bg": "米ソは核兵器をふやし続け、軍事費の負担も重くなっていた。", "d": "米ソが、大陸間弾道ミサイル（ICBM）などの数に上限を決めた。同時に、ABM（弾道弾迎撃ミサイル）制限条約も結んだ。", "af": "米ソの緊張がやわらぐデタント（緊張緩和）が進んだ。1979年にSALTⅡが調印されたが、アメリカの議会は批准しなかった。2010年の新STARTは2026年2月に期限が切れ、米ロの戦略核の数の上限はなくなった。ポイント：SALT＝「制限」、START＝「削減」、INF条約＝「全廃」", "mock": "", "terms": ["salt", "kaku"]}, {"id": "i1972b", "y": 1972, "m": "6月", "c": "glb", "t": "国連人間環境会議", "s": "「かけがえのない地球」", "bg": "先進国で公害が深刻になり、環境を国際的に守る必要が意識されはじめた。", "d": "スウェーデンのストックホルムで開かれ、人間環境宣言を採択した。", "af": "同じ年、国連環境計画（UNEP）がつくられた。1992年の地球サミットへつながった。", "mock": "スローガン「かけがえのない地球（Only One Earth）」", "terms": ["ningen", "unep"]}, {"id": "i1973", "y": 1973, "m": "2〜3月", "c": "eco", "t": "変動相場制への移行", "s": "為替レートを市場で決める", "bg": "スミソニアン協定の後も、ドルを売る動きが止まらなかった。", "d": "日本や西ヨーロッパの主要国が、為替レートを外国為替市場の需要と供給にまかせる変動相場制に移った。", "af": "1976年のキングストン合意で、IMFは変動相場制を正式に認めた。", "mock": "", "terms": ["hendo", "kawase"]}, {"id": "i1973b", "y": 1973, "m": "10月", "c": "glb", "t": "第1次石油危機", "s": "産油国が原油の価格を大幅に引き上げ", "bg": "第4次中東戦争が起きた。", "d": "アラブの産油国（OAPEC）がイスラエルを支持する国への石油の輸出を制限し、OPECは原油の価格を約4倍に引き上げた。", "af": "先進国は、不況とインフレが同時に起きるスタグフレーションに苦しんだ。資源を持つ途上国と持たない途上国の格差（南南問題）も生まれた。", "mock": "", "terms": ["shigen", "nannan"]}, {"id": "i1974", "y": 1974, "m": "5月", "c": "glb", "t": "NIEO（新国際経済秩序）樹立宣言", "s": "途上国が経済の仕組みの変更を求める", "bg": "石油危機で、資源を持つ途上国の発言力が強まった。", "d": "国連資源特別総会で採択された。天然資源に対する恒久主権、一次産品の価格の安定、多国籍企業の規制などを求めた。", "af": "先進国の反対が強く、十分には実現しなかった。", "mock": "天然資源に対する恒久主権", "terms": ["nieo", "nanboku", "shigen"]}, {"id": "i1975", "y": 1975, "m": "8月", "c": "sec", "t": "ヘルシンキ宣言（CSCE）", "s": "東西ヨーロッパが緊張緩和で合意", "bg": "デタントのもと、ヨーロッパの東西の国々が安全保障を話し合う場がつくられた。", "d": "アメリカ・カナダとヨーロッパの35か国が全欧安全保障協力会議（CSCE）を開き、国境の尊重や人権の尊重などをうたう宣言に調印した。", "af": "CSCEは1995年にOSCE（欧州安全保障協力機構）になった。", "mock": "", "terms": ["csce"]}, {"id": "i1975b", "y": 1975, "m": "11月", "c": "eco", "t": "第1回先進国首脳会議（サミット）", "s": "石油危機後の世界経済を首脳で話し合う", "bg": "石油危機とドルの不安で、世界経済が混乱していた。", "d": "フランスのランブイエで、米・英・仏・西独・伊・日の6か国の首脳が集まった。", "af": "1976年にカナダ、1977年からEC（いまのEU）も参加した。1998年にロシアが正式に加わりG8になったが、2014年にロシアは参加を停止された。", "mock": "", "terms": ["summit"]}, {"id": "i1976", "y": 1976, "m": "1月", "c": "eco", "t": "キングストン合意", "s": "変動相場制を正式に認める", "bg": "1973年から主要国は変動相場制になっていたが、IMFの協定は固定相場制のままだった。", "d": "ジャマイカのキングストンで、IMFが変動相場制を正式に認め、金の公定価格を廃止した。", "af": "1978年に改正IMF協定が発効した。", "mock": "", "terms": ["hendo", "imf"]}, {"id": "i1979", "y": 1979, "m": "12月", "c": "sec", "t": "ソ連のアフガニスタン侵攻", "s": "デタントが終わり「新冷戦」へ", "bg": "アフガニスタンで、ソ連が支援する政権への抵抗が強まっていた。", "d": "ソ連軍がアフガニスタンに侵攻した。", "af": "アメリカなど西側の多くの国は、1980年のモスクワ・オリンピックをボイコットした。米ソの対立が再び強まった（新冷戦）。ソ連軍は1989年に撤退した。", "mock": "", "terms": ["shinreisen"]}, {"id": "i1979b", "y": 1979, "m": "12月", "c": "glb", "t": "女子差別撤廃条約の採択", "s": "女性へのあらゆる差別をなくす", "bg": "1975年の国際婦人年をきっかけに、女性の地位を高める取り組みが国際的に進んだ。", "d": "国連総会で採択された。政治・経済・社会・家庭のあらゆる分野で、女性への差別をなくすことを国に求めた。", "af": "日本は1985年に批准した。その前に男女雇用機会均等法をつくり、国籍法を父母両系主義に改正した。", "mock": "日本の批准に合わせた国内法の整備（均等法、国籍法の改正、家庭科の男女共修）", "terms": ["joshi", "jinken"]}, {"id": "i1982", "y": 1982, "m": "4月", "c": "sec", "t": "国連海洋法条約の採択", "s": "領海12海里・排他的経済水域200海里", "bg": "海の資源をめぐって、各国の主張がぶつかっていた。", "d": "領海を12海里（約22km）までとし、沿岸国が資源を管理できる排他的経済水域（EEZ）を200海里（約370km）までとした。その外側の公海は、どの国も自由に使える（公海自由の原則）。", "af": "1994年に発効し、日本は1996年に批准した。ドイツのハンブルクに国際海洋法裁判所がつくられた。", "mock": "領海とEEZの区別（EEZでは他国の船も自由に通れる）", "terms": ["kaiyo"]}, {"id": "i1982b", "y": 1982, "m": "8月", "c": "eco", "t": "累積債務問題（メキシコの債務危機）", "s": "途上国が借金を返せなくなる", "bg": "1970年代、産油国のオイルマネーが先進国の銀行を通じて中南米の国々に貸し出された。その後、アメリカの高金利で利払いが重くなった。", "d": "メキシコが対外債務の支払いができないと表明し、危機はブラジルやアルゼンチンなどにも広がった。", "af": "IMFは返済の繰り延べを認めるかわりに、財政の切りつめなどきびしい条件を求めた。1980年代の中南米は「失われた10年」とよばれた。", "mock": "", "terms": ["ruiseki", "imf"]}, {"id": "i1985", "y": 1985, "m": "3月", "c": "sec", "t": "ゴルバチョフの登場（ペレストロイカ）", "s": "ソ連が改革と「新思考外交」へ", "bg": "ソ連は経済が行きづまり、アフガニスタンへの介入や軍拡の負担も重かった。", "d": "ゴルバチョフが共産党書記長になり、ペレストロイカ（改革）とグラスノスチ（情報公開）を進めた。外交では西側との協調をめざす「新思考外交」をとった。", "af": "1987年にINF全廃条約が結ばれ、冷戦の終結へ向かった。", "mock": "", "terms": ["perestroika"]}, {"id": "i1985b", "y": 1985, "m": "9月", "c": "eco", "t": "プラザ合意", "s": "G5がドル高の是正で協調", "bg": "アメリカは財政赤字と経常収支の赤字（双子の赤字）を抱え、ドル高が続いていた。", "d": "先進5か国（米・英・仏・西独・日）の財務相・中央銀行総裁会議で、そろってドルを売る協調介入に合意した。", "af": "急速に円高・ドル安が進んだ。ドル安が行きすぎたため、1987年のルーブル合意でドル安を止めようとした。", "mock": "G5であってG7ではない。ルーブル合意（1987年）はドル安を止める合意", "terms": ["plaza", "futago", "kawase"]}, {"id": "i1986", "y": 1986, "m": "9月", "c": "eco", "t": "GATTウルグアイ・ラウンドの開始", "s": "サービスや知的財産権も交渉", "bg": "貿易の中心がモノだけでなくサービスにも広がり、新しいルールが必要になった。", "d": "南米ウルグアイで交渉が始まった。サービス貿易、知的財産権、農産物の自由化などを話し合い、1994年にまとまった。", "af": "農産物は原則としてすべて関税化された（例外なき関税化）。日本はコメの関税化を猶予されるかわりに、一定の量を輸入した（ミニマム・アクセス）。WTOの設立も決まった。", "mock": "", "terms": ["round", "gatt", "wto"]}, {"id": "i1987", "y": 1987, "m": "9月", "c": "glb", "t": "モントリオール議定書", "s": "オゾン層をこわすフロンを規制", "bg": "フロンガスが成層圏のオゾン層をこわし、有害な紫外線がふえることが分かった。1985年にオゾン層保護のためのウィーン条約が結ばれていた。", "d": "フロンなど、オゾン層をこわす物質の生産と消費を段階的に減らすことを決めた。", "af": "先進国では特定フロンが1995年末までに全廃された。国際的な環境保護が成功した例とされる。", "mock": "", "terms": ["ozone", "kankyojoyaku"]}, {"id": "i1987b", "y": 1987, "m": "12月", "c": "sec", "t": "INF（中距離核戦力）全廃条約", "s": "初めて核兵器を「全廃」", "bg": "1970年代の終わりから、ヨーロッパへの米ソの中距離ミサイルの配備が対立を深めていた。", "d": "アメリカのレーガン大統領とソ連のゴルバチョフ書記長が調印した。地上から発射する中距離ミサイルを、米ソがすべて廃棄することにした。", "af": "2019年にアメリカが離脱し、条約は効力を失った。ポイント：核兵器を「全廃」する初めての条約", "mock": "", "terms": ["inf", "kaku"]}, {"id": "i1989", "y": 1989, "m": "11〜12月", "c": "sec", "t": "ベルリンの壁崩壊とマルタ会談", "s": "冷戦の終結", "bg": "1989年、ポーランドやハンガリーなど東ヨーロッパで民主化が進んだ（東欧革命）。", "d": "11月にベルリンの壁が崩壊した。12月、アメリカのブッシュ大統領とソ連のゴルバチョフ書記長が地中海のマルタ島で会談し、冷戦の終結を宣言した。", "af": "1990年に東西ドイツが統一された。", "mock": "1989年＝冷戦の終結宣言、1991年＝ソ連の解体", "terms": ["malta", "reisen"]}, {"id": "i1989b", "y": 1989, "m": "11月", "c": "reg", "t": "APEC（アジア太平洋経済協力）の発足", "s": "ゆるやかな地域の経済協力", "bg": "アジア太平洋の国々の間で、貿易や投資の結びつきが強まっていた。", "d": "日本・アメリカ・オーストラリア・ASEAN諸国など12か国で始まった。", "af": "拘束力のある協定ではなく、自主的な取り組みを重んじる「開かれた地域協力」を特徴とする。いまは21の国と地域が参加している。", "mock": "", "terms": ["apec"]}, {"id": "i1989c", "y": 1989, "m": "11月", "c": "glb", "t": "子どもの権利条約の採択", "s": "子どもを権利の主体として認める", "bg": "世界各地で、子どもが戦争・貧困・労働などで苦しんでいた。", "d": "18歳未満のすべての人を「子ども」とし、生きる・育つ・守られる・参加する権利を定めた。意見を表明する権利も明記した。", "af": "日本は1994年に批准した。2023年にこども基本法が施行され、こども家庭庁ができた。", "mock": "", "terms": ["kodomo", "jinken"]}, {"id": "i1990", "y": 1990, "m": "10月", "c": "sec", "t": "東西ドイツの統一", "s": "分断国家が1つに", "bg": "ベルリンの壁の崩壊後、東ドイツで統一を求める声が高まった。", "d": "東ドイツが西ドイツに編入される形で統一された。", "af": "統一ドイツはNATOに残った。", "mock": "", "terms": ["reisen"]}, {"id": "i1991", "y": 1991, "m": "1月", "c": "sec", "t": "湾岸戦争", "s": "安保理決議にもとづく多国籍軍", "bg": "1990年8月、イラクがクウェートに侵攻し、併合した。", "d": "安保理が武力の行使を認める決議をし、アメリカを中心とする多国籍軍がイラクを攻撃して、クウェートを解放した。", "af": "冷戦後、安保理が一致して行動した例になった。日本は資金を出したが人的な貢献がないと批判され、1992年のPKO協力法につながった。", "mock": "湾岸戦争＝安保理の決議あり、イラク戦争（2003年）＝明確な決議なし", "terms": ["wangan"]}, {"id": "i1991b", "y": 1991, "m": "12月", "c": "sec", "t": "ソ連の解体", "s": "15の共和国が独立し、CISへ", "bg": "8月に共産党の保守派がクーデターを起こしたが失敗し、共産党は解散に追いこまれた。", "d": "ソ連をつくっていた共和国が独立し、ゆるやかな独立国家共同体（CIS）をつくった。ゴルバチョフが大統領を辞任し、ソ連は消滅した。", "af": "ロシアが安保理の常任理事国の席を引き継いだ。同じ年、ワルシャワ条約機構とコメコンも解散した。", "mock": "", "terms": ["reisen", "wpo"]}, {"id": "i1992", "y": 1992, "m": "6月", "c": "glb", "t": "地球サミット（国連環境開発会議）", "s": "「持続可能な開発」を合言葉に", "bg": "地球温暖化や森林の減少など、地球規模の環境問題が深刻になった。", "d": "ブラジルのリオデジャネイロで開かれた。リオ宣言と行動計画「アジェンダ21」を採択した。気候変動枠組条約と生物多様性条約の署名が始まった。", "af": "気候変動枠組条約の締約国会議（COP）が毎年開かれるようになり、1997年の京都議定書につながった。", "mock": "キーワード「持続可能な開発」。ストックホルム（1972年）との区別", "terms": ["rio", "jizoku"]}, {"id": "i1992b", "y": 1992, "m": "4月", "c": "sec", "t": "ボスニア紛争（ユーゴスラビアの解体）", "s": "冷戦後に民族紛争が噴き出す", "bg": "冷戦の終結で、多民族国家ユーゴスラビアをまとめていた力が弱まった。", "d": "1991年にスロベニアとクロアチアが独立を宣言した。1992年からは、ボスニア・ヘルツェゴビナで民族どうしのはげしい内戦が起きた。", "af": "1995年に和平が成立した。1999年のコソボ紛争では、NATOが安保理の決議なしに空爆した（人道的介入）。1994年にはアフリカのルワンダでも大量虐殺が起きた。", "mock": "", "terms": ["minzoku", "nanmin"]}, {"id": "i1993", "y": 1993, "m": "9月", "c": "sec", "t": "オスロ合意（パレスチナ暫定自治協定）", "s": "イスラエルとPLOがおたがいを認める", "bg": "イスラエルとアラブ諸国は4度の中東戦争を戦い、パレスチナ人の抵抗運動も続いていた。", "d": "ノルウェーの仲介で、イスラエルとPLO（パレスチナ解放機構）がおたがいを承認し、ヨルダン川西岸とガザ地区でパレスチナ人の暫定自治を始めることで合意した。", "af": "和平はその後行きづまった。2023年10月には、ガザ地区で大規模な戦闘が始まった。", "mock": "", "terms": ["palestine"]}, {"id": "i1993b", "y": 1993, "m": "11月", "c": "reg", "t": "EU（ヨーロッパ連合）の発足", "s": "経済だけでなく政治の統合へ", "bg": "1987年の単一欧州議定書で、人・物・お金・サービスが自由に動く市場統合が進んでいた。", "d": "1992年に調印されたマーストリヒト条約（欧州連合条約）が発効し、ECはEUになった。共通の外交・安全保障政策や、通貨の統合をめざした。", "af": "1999年に共通通貨ユーロが導入された。2009年発効のリスボン条約で、EU大統領（欧州理事会常任議長）がおかれた。", "mock": "マーストリヒト条約＝EUの発足、リスボン条約＝EU大統領", "terms": ["eu", "ec"]}, {"id": "i1994", "y": 1994, "m": "1月", "c": "reg", "t": "NAFTA（北米自由貿易協定）の発効", "s": "アメリカ・カナダ・メキシコの自由貿易圏", "bg": "ヨーロッパの統合が進み、北米でも市場を一つにする動きが進んだ。", "d": "アメリカ・カナダ・メキシコの間で、関税を段階的になくした。", "af": "アメリカでは工場がメキシコに移ることへの不満もあった。2020年に、新しい協定USMCA（米国・メキシコ・カナダ協定）に置きかわった。", "mock": "", "terms": ["nafta", "fta"]}, {"id": "i1994b", "y": 1994, "m": "", "c": "glb", "t": "「人間の安全保障」の提唱", "s": "国家だけでなく一人ひとりを守る", "bg": "冷戦後、内戦・貧困・感染症などで、国家の安全を守るだけでは人々の命や生活を守れないことがはっきりした。", "d": "国連開発計画（UNDP）が『人間開発報告書』で、恐怖と欠乏からの自由を中心とする「人間の安全保障」を示した。", "af": "日本は外交の柱の一つとし、1999年に国連に人間の安全保障基金をつくった。", "mock": "「国家の安全保障」との対比。UNDPは人間開発指数（HDI）も公表している", "terms": ["ningenanzen"]}, {"id": "i1995", "y": 1995, "m": "1月", "c": "eco", "t": "WTO（世界貿易機関）の発足", "s": "GATTを強めた国際機関", "bg": "ウルグアイ・ラウンドで、GATTを国際機関にすることが決まった。", "d": "モノの貿易に加え、サービス貿易や知的財産権も扱う。貿易をめぐる争いを解決する手続きを強めた（ネガティブ・コンセンサス方式）。", "af": "2001年に中国が加盟した。2001年に始まったドーハ・ラウンドは、先進国と途上国の対立で行きづまっている。", "mock": "ネガティブ・コンセンサス方式（全加盟国が反対しないかぎり採択される）", "terms": ["wto", "gatt", "round"]}, {"id": "i1995b", "y": 1995, "m": "1月", "c": "reg", "t": "MERCOSUR（南米南部共同市場）の発足", "s": "南米の関税同盟", "bg": "1991年、ブラジル・アルゼンチン・ウルグアイ・パラグアイがアスンシオン条約を結び、共同市場をつくることを決めた。", "d": "域内の関税を原則としてなくし、域外からの輸入品には共通の関税をかける関税同盟として発足した。", "af": "2024年にボリビアが正式に加わった。EUとの貿易協定は2026年1月に署名され、5月から暫定的に適用されている。ポイント：NAFTAは自由貿易協定で、域外への関税は国ごとにちがう。", "mock": "", "terms": ["mercosur"]}, {"id": "i1996", "y": 1996, "m": "9月", "c": "sec", "t": "CTBT（包括的核実験禁止条約）の採択", "s": "あらゆる核爆発実験を禁止", "bg": "部分的核実験禁止条約（1963年）は、地下核実験を禁止していなかった。", "d": "国連総会で採択された。地下をふくむあらゆる場所で、核爆発をともなう実験を禁止した。", "af": "発効に必要なアメリカや中国などが批准していないため、まだ発効していない。インドとパキスタン（1998年）、北朝鮮（2006年〜）が核実験を行った。", "mock": "まだ発効していない。核爆発をともなわない臨界前核実験は対象外", "terms": ["ctbt", "ptbt", "kaku"]}, {"id": "i1997", "y": 1997, "m": "7月", "c": "eco", "t": "アジア通貨危機", "s": "タイから東アジアへ通貨が暴落", "bg": "タイなどには、海外から短期の資金が大量に流れこんでいた。ヘッジファンドなど投機的な資金が一気に引き上げられた。", "d": "タイの通貨バーツが暴落し、インドネシアや韓国などに危機が広がった。IMFは資金を貸すかわりに、きびしい財政再建などを求めた。", "af": "国境をこえて動く短期の資金（投機マネー）をどう規制するかが議論になった。", "mock": "", "terms": ["hedge", "imf"]}, {"id": "i1997b", "y": 1997, "m": "12月", "c": "glb", "t": "京都議定書の採択", "s": "先進国に温室効果ガスの削減を義務づけ", "bg": "1992年の気候変動枠組条約は、具体的な削減の数値を決めていなかった。", "d": "京都でのCOP3で採択された。2008〜12年に、先進国全体で1990年より5％以上減らす（日本6％、アメリカ7％、EU8％）。途上国には削減義務がない。排出量取引などの「京都メカニズム」も認めた。", "af": "アメリカは2001年に離脱した。2005年に発効した。", "mock": "義務を負うのは先進国だけ（中国・インドに義務はない）", "terms": ["kyoto", "haishutsu"]}, {"id": "i1997c", "y": 1997, "m": "12月", "c": "sec", "t": "対人地雷禁止条約（オタワ条約）", "s": "NGOが国際条約を動かした", "bg": "内戦が終わった後も、地雷で多くの市民が手足や命を失っていた。", "d": "NGOの連合体（地雷禁止国際キャンペーン）とカナダ政府などが中心になって条約をつくった。対人地雷の使用・生産・貯蔵などを禁止した。", "af": "1999年に発効し、日本も締約国になった。アメリカ・ロシア・中国は参加していない。2008年にはクラスター弾禁止条約もつくられた。ポイント：NGOの役割（オタワ・プロセス）", "mock": "", "terms": ["ngo"]}, {"id": "i1998", "y": 1998, "m": "7月", "c": "sec", "t": "国際刑事裁判所（ICC）設立条約の採択", "s": "重大な犯罪をおかした個人を裁く", "bg": "旧ユーゴスラビアやルワンダの紛争で、大量虐殺などの重大な犯罪が起きた。", "d": "ローマで、集団殺害犯罪・人道に対する犯罪・戦争犯罪などをおかした個人を裁く、常設の裁判所をつくる条約（ローマ規程）が採択された。", "af": "2002年にオランダのハーグで発足した。日本は2007年に加盟した。アメリカ・中国・ロシアは加盟していない。", "mock": "ICC＝個人を裁く、ICJ（国際司法裁判所）＝国家間の争いを裁く", "terms": ["icc", "icj"]}, {"id": "i1999", "y": 1999, "m": "1月", "c": "reg", "t": "共通通貨ユーロの導入", "s": "11か国が通貨を一つに", "bg": "EUは経済通貨同盟をめざし、1998年に欧州中央銀行（ECB）をつくった。", "d": "11か国でユーロが導入され、2002年から紙幣と硬貨が使われはじめた。金融政策は欧州中央銀行がまとめて行う。", "af": "イギリスやデンマークなどは導入しなかった。財政政策は各国にまかされたままで、2010年ごろのユーロ危機の原因の一つになった。2026年にブルガリアが加わり21か国になった。", "mock": "金融政策は統一、財政政策は各国ばらばら", "terms": ["euro", "eu"]}, {"id": "i2000", "y": 2000, "m": "9月", "c": "glb", "t": "国連ミレニアム宣言とMDGs", "s": "2015年までに極度の貧困を半分に", "bg": "冷戦後も、途上国の貧困や飢え、感染症は深刻だった。", "d": "国連ミレニアム・サミットで宣言が採択され、それをもとに極度の貧困と飢餓の撲滅など8つのミレニアム開発目標（MDGs）がまとめられた。", "af": "極度の貧困の人の割合は半分以下になった。2015年にSDGsへ引き継がれた。ポイント：MDGsは途上国が中心、SDGsは先進国もふくむ", "mock": "", "terms": ["mdgs", "sdgs"]}, {"id": "i2001", "y": 2001, "m": "9月", "c": "sec", "t": "アメリカ同時多発テロ", "s": "「テロとの戦い」の始まり", "bg": "冷戦後、国家ではないテロ組織が新しい脅威になっていた。", "d": "イスラーム過激派のアル・カーイダが旅客機を乗っ取り、ニューヨークの世界貿易センタービルなどに突っこませた。", "af": "アメリカは自衛権を理由にアフガニスタンを攻撃し、タリバン政権をたおした。2021年にアメリカ軍は撤退し、タリバンが再び権力をにぎった。", "mock": "", "terms": ["tero", "jieiken"]}, {"id": "i2001b", "y": 2001, "m": "11〜12月", "c": "eco", "t": "ドーハ・ラウンドの開始と中国のWTO加盟", "s": "途上国の開発が中心テーマに", "bg": "WTOの加盟国がふえ、途上国の声が大きくなった。", "d": "11月、カタールのドーハで新しい多角的交渉（ドーハ開発アジェンダ）が始まった。12月、中国がWTOに加盟した。", "af": "農産物などで先進国と途上国が対立し、ドーハ・ラウンドは行きづまった。そのため各国は、2国間や地域でFTA・EPAを結ぶ動きを強めた。", "mock": "多国間交渉の停滞→FTA・EPAの広がり", "terms": ["round", "wto", "fta"]}, {"id": "i2002", "y": 2002, "m": "7月", "c": "reg", "t": "AU（アフリカ連合）の発足", "s": "アフリカの国々の地域機構", "bg": "1963年に、独立した国々の団結をめざしてOAU（アフリカ統一機構）がつくられていた。冷戦後も紛争や貧困が続いた。", "d": "OAUを発展させて発足した。政治と経済の統合を進め、紛争の予防と解決にも取り組む。本部はエチオピアのアディスアベバ。", "af": "55の国と地域が加盟している。2023年には、EUに続く地域機構としてG20の正式なメンバーになった。", "mock": "", "terms": ["au"]}, {"id": "i2002b", "y": 2002, "m": "11月", "c": "reg", "t": "日本初のEPA（シンガポールと）", "s": "日本がEPAを広げる出発点", "bg": "日本はGATT・WTOの多国間交渉を重んじてきたが、各国が2国間や地域で協定を結ぶ動きが強まった。", "d": "日本とシンガポールの経済連携協定が発効した。関税だけでなく、投資や人の移動なども対象にした。", "af": "その後、メキシコやASEANの国々などへ広げた。インドネシア・フィリピン・ベトナムとの協定では、看護師・介護福祉士の候補者も受け入れた。2018年にTPP11、2019年にEUとのEPA、2022年にRCEPが発効した。", "mock": "日本初のEPAの相手はシンガポール。EPAはFTAより対象が広い", "terms": ["fta"]}, {"id": "i2003", "y": 2003, "m": "3月", "c": "sec", "t": "イラク戦争", "s": "安保理の明確な決議なしの攻撃", "bg": "アメリカは、イラクが大量破壊兵器をもっていると主張した。", "d": "アメリカ・イギリスなどが、国連安保理の明確な決議を得ないままイラクを攻撃し、フセイン政権をたおした。", "af": "大量破壊兵器は見つからなかった。アメリカの単独行動主義（ユニラテラリズム）への批判が強まった。", "mock": "湾岸戦争との比較、ユニラテラリズム", "terms": ["unilateral"]}, {"id": "i2004", "y": 2004, "m": "5月", "c": "reg", "t": "EUの東方拡大", "s": "旧東側の国々が加盟し25か国に", "bg": "冷戦の終結後、東ヨーロッパの国々は市場経済と民主主義に移り、EUへの加盟を求めた。", "d": "ポーランド・チェコ・ハンガリー・バルト3国など10か国が加盟し、25か国になった。", "af": "2007年にルーマニアとブルガリア、2013年にクロアチアが加わった。域内の経済格差や、移民の増加が課題になった。", "mock": "", "terms": ["eu"]}, {"id": "i2006", "y": 2006, "m": "10月", "c": "sec", "t": "北朝鮮の核実験", "s": "NPT体制への大きな挑戦", "bg": "北朝鮮は2003年にNPTからの脱退を宣言した。同じ年から、日・米・中・韓・露と北朝鮮の6か国協議が開かれていた。", "d": "北朝鮮が初めて核実験を行い、安保理は制裁決議を採択した。", "af": "北朝鮮はその後も核実験とミサイル発射を続けた。6か国協議は2008年を最後に開かれていない。", "mock": "", "terms": ["npt", "kaku"]}, {"id": "i2006b", "y": 2006, "m": "12月", "c": "glb", "t": "障害者権利条約の採択", "s": "「私たちのことを、私たち抜きで決めないで」", "bg": "障害のある人が、社会のさまざまな場面で差別や不利益を受けていた。", "d": "国連総会で採択された。障害を理由とする差別を禁止し、必要な「合理的配慮」をしないことも差別にあたるとした。障害のある当事者が作成に参加した。", "af": "日本は障害者差別解消法などを整えて、2014年に批准した。", "mock": "", "terms": ["shogai", "jinken"]}, {"id": "i2008", "y": 2008, "m": "9〜11月", "c": "eco", "t": "リーマン・ショックとG20首脳会議", "s": "新興国もふくめて世界金融危機に対応", "bg": "アメリカで低所得者向けの住宅ローン（サブプライムローン）が焦げつき、これを組みこんだ金融商品が値下がりした。", "d": "投資銀行リーマン・ブラザーズが破綻し、世界的な金融危機になった。11月、先進国と新興国からなるG20の首脳会議が初めて開かれた。", "af": "中国・インドなど新興国の発言力が強まった。BRICSの首脳会議も2009年に始まった。ポイント：G7だけでは対応できず、G20へ", "mock": "", "terms": ["lehman", "g20", "brics"]}, {"id": "i2010", "y": 2010, "m": "5月", "c": "reg", "t": "ギリシャ財政危機とユーロ危機", "s": "共通通貨の弱点があらわに", "bg": "2009年、ギリシャ政府が財政赤字を実際より小さく見せていたことが分かった。", "d": "ギリシャの国債が暴落し、EUとIMFが金融支援を行った。危機はアイルランド・ポルトガル・スペインなどにも広がった。", "af": "金融政策は統一されているのに、財政政策は各国ばらばらというユーロの弱点が注目された。", "mock": "", "terms": ["euro", "eu", "imf"]}, {"id": "i2010b", "y": 2010, "m": "", "c": "eco", "t": "中国がGDP世界第2位に", "s": "新興国の台頭", "bg": "中国は1978年から改革・開放政策を進め、2001年にWTOに加盟して「世界の工場」になった。", "d": "2010年の名目GDPで中国が日本を抜き、アメリカに次ぐ世界第2位になった。", "af": "2013年に中国は、陸と海で中国とヨーロッパを結ぶ経済圏構想「一帯一路」を打ち出した。2015年にはアジアインフラ投資銀行（AIIB）がつくられた。", "mock": "", "terms": ["brics"]}, {"id": "i2011", "y": 2011, "m": "1月〜", "c": "sec", "t": "「アラブの春」", "s": "中東・北アフリカで民主化を求める運動", "bg": "長く続いた独裁政権のもとで、失業や貧困、汚職への不満が高まっていた。", "d": "2010年末のチュニジアの民衆の運動をきっかけに、エジプトやリビアなどで政権がたおれた。SNSが人々を結ぶ役割を果たした。", "af": "シリアでは内戦になり、大量の難民がヨーロッパなどへ逃れた（2015年の欧州難民危機）。", "mock": "", "terms": ["nanmin"]}, {"id": "i2014", "y": 2014, "m": "3月", "c": "sec", "t": "ロシアのクリミア併合", "s": "力による一方的な現状変更", "bg": "ウクライナで親ロシアの政権がたおれ、欧米寄りの政権ができた。", "d": "ロシアは、住民投票を理由に、ウクライナ南部のクリミア半島を併合した。", "af": "国連総会は住民投票を無効とする決議を採択した。ロシアはG8への参加を停止され、欧米は経済制裁を行った。", "mock": "", "terms": ["summit"]}, {"id": "i2015", "y": 2015, "m": "9月", "c": "glb", "t": "SDGs（持続可能な開発目標）の採択", "s": "2030年までの17の目標", "bg": "MDGsの期限が2015年だった。", "d": "国連サミットで採択された。貧困・飢餓・教育・ジェンダー平等・気候変動など17の目標と169のターゲットを定め、先進国をふくむすべての国が取り組む。", "af": "「だれ一人取り残さない」を合言葉に、企業や自治体も取り組んでいる。", "mock": "MDGs（途上国が中心・8目標）との区別", "terms": ["sdgs", "mdgs", "jizoku"]}, {"id": "i2015b", "y": 2015, "m": "12月", "c": "glb", "t": "パリ協定の採択", "s": "すべての国が削減目標を出す", "bg": "京都議定書は先進国だけに義務を課し、最大の排出国である中国や、離脱したアメリカには義務がなかった。", "d": "COP21で採択された。世界の気温上昇を産業革命前から2℃より十分低くし、1.5℃に抑える努力をする。すべての締約国が削減目標をつくり、5年ごとに出し直す。", "af": "2016年に発効した。アメリカは2020年に離脱、2021年に復帰、2026年1月に再び離脱した（2025年1月に通告）。", "mock": "目標の提出と更新は義務だが、目標の達成そのものは義務ではない", "terms": ["paris", "kyoto"]}, {"id": "i2016", "y": 2016, "m": "6月", "c": "reg", "t": "イギリスが国民投票でEU離脱を決定", "s": "ブレグジット", "bg": "移民の増加や、EUのルールにしばられることへの不満が強まっていた。", "d": "国民投票で、離脱に賛成する票が約52％になった。", "af": "2020年1月末にイギリスはEUを離脱した。2024年にはTPP（CPTPP）に加盟した。", "mock": "", "terms": ["brexit", "eu"]}, {"id": "i2017", "y": 2017, "m": "7月", "c": "sec", "t": "核兵器禁止条約の採択", "s": "核兵器を全面的に禁止する初めての条約", "bg": "NPTのもとでも核軍縮は進まず、核兵器の非人道性を訴える声が高まった。", "d": "国連の会議で122か国の賛成で採択された。核兵器の開発・保有・使用、使用するとおどすことなどを禁止した。推進したNGOの核兵器廃絶国際キャンペーン（ICAN）がノーベル平和賞を受けた。", "af": "2021年に発効した。核兵器の保有国や、アメリカの「核の傘」のもとにある日本は参加していない。", "mock": "日本は参加していない。NPTとの区別", "terms": ["tpnw", "npt", "ngo", "kaku"]}, {"id": "i2018", "y": 2018, "m": "7月", "c": "eco", "t": "米中貿易摩擦", "s": "追加関税のかけ合い", "bg": "アメリカは、中国との大きな貿易赤字や、知的財産の扱いを問題にしていた。", "d": "トランプ政権が中国からの輸入品に追加の関税をかけ、中国も報復の関税で対抗した。", "af": "保護主義が強まり、WTOを中心とする自由貿易体制がゆらいだ。WTOの紛争を最終的に判断する上級委員会は、2019年末から委員がそろわず機能が止まっている。", "mock": "", "terms": ["hogo", "wto"]}, {"id": "i2018b", "y": 2018, "m": "12月", "c": "reg", "t": "TPP11（CPTPP）の発効", "s": "アメリカぬきの11か国", "bg": "2016年に12か国がTPPに署名したが、2017年にアメリカが離脱した。", "d": "日本など11か国が協定を結び直して発効させた。関税の撤廃だけでなく、投資・知的財産・電子商取引などの幅広いルールを定めた。", "af": "2024年にイギリスが加わった。中国や台湾なども加盟を申請している。", "mock": "", "terms": ["tpp", "fta"]}, {"id": "i2022", "y": 2022, "m": "1月", "c": "reg", "t": "RCEP（地域的な包括的経済連携）の発効", "s": "日中韓をふくむ巨大な経済圏", "bg": "東アジアでは、ASEANを中心に経済連携の話し合いが進んでいた。", "d": "ASEAN10か国と日本・中国・韓国・オーストラリア・ニュージーランドの15か国による協定。", "af": "日本にとって、中国・韓国と結ぶ初めての経済連携協定になった。インドは交渉から離れた。", "mock": "TPPとの区別（RCEPには中国が入り、アメリカは入っていない）", "terms": ["rcep", "fta", "asean"]}, {"id": "i2022b", "y": 2022, "m": "2月", "c": "sec", "t": "ロシアのウクライナ侵攻", "s": "常任理事国による侵略", "bg": "ロシアは、NATOの東方拡大を自国への脅威だと主張していた。", "d": "ロシアがウクライナへ全面的に侵攻した。安保理の非難決議案はロシアの拒否権で否決され、「平和のための結集」決議にもとづく緊急特別総会がロシアを非難する決議を採択した。", "af": "安保理の機能不全と拒否権の問題が改めて注目された。2023年にフィンランド、2024年にスウェーデンがNATOに加盟した。", "mock": "拒否権で安保理が動けない→総会の緊急特別会合", "terms": ["kyohiken", "heiwakesshu", "nato"]}, {"id": "i2025", "y": 2025, "m": "4月", "c": "eco", "t": "アメリカの「相互関税」", "s": "保護主義がさらに強まる", "bg": "トランプ政権は、アメリカの貿易赤字は相手国の不公正な貿易のせいだと主張した。", "d": "ほぼすべての国からの輸入品に10％の関税をかけ、国ごとにさらに上乗せすると発表した。根拠は、大統領に緊急時の権限を与える法律（IEEPA）だった。", "af": "日本は2025年7月に合意した（原則15％）。2026年2月、アメリカの連邦最高裁判所は「この法律で関税はかけられない」と判断した。政権は別の法律（通商法）にもとづく関税に切りかえた。", "mock": "", "terms": ["hogo", "wto"]}];
+const TM=[{"id": "kokusaiho", "t": "国際法", "c": "sec", "y": "", "d": "国家どうしの関係を定める法。条約（文書で結ぶ合意）と国際慣習法（長い慣行が法として認められたもの）がある。", "trap": "国内法とちがい、統一的な立法機関や、強制的に執行する機関がない。国際司法裁判所の裁判も、当事国の同意がないと始まらない。"}, {"id": "shuken", "t": "主権国家", "c": "sec", "y": "1648年〜", "d": "領域・国民・主権の3つをもつ国家。主権には、国内で最高であることと、外国から独立していることの意味がある。", "trap": "領域は領土・領海・領空。排他的経済水域（EEZ）は領域にふくまれない。"}, {"id": "hikaku", "t": "比較生産費説", "c": "eco", "y": "1817年", "d": "リカードの説。各国が、相対的に生産費の安い（比較優位をもつ）商品に特化して貿易すれば、全体の生産量がふえ、両国とも利益を得る。", "trap": "「絶対的に」安い物ではなく「相対的に」得意な物に特化する。両方の商品で劣る国にも比較優位はある。"}, {"id": "hogo", "t": "保護貿易", "c": "eco", "y": "", "d": "関税や輸入数量制限などで、外国の商品から国内の産業を守る政策。リストが幼稚産業の保護を説いた。", "trap": "非関税障壁（輸入の手続き・基準など、関税以外の障壁）もふくまれる。"}, {"id": "renmei", "t": "国際連盟", "c": "sec", "y": "1920〜1946年", "d": "第一次世界大戦後につくられた、初めての集団安全保障の機関。本部はジュネーブ。", "trap": "議決は原則全会一致、制裁は経済制裁が中心。アメリカは加盟しなかった。"}, {"id": "shudan", "t": "集団安全保障", "c": "sec", "y": "", "d": "対立する国もふくめて多くの国が一つの組織に入り、平和をこわした国に全体で制裁を加えて平和を守る仕組み。国際連盟・国際連合が採用した。", "trap": "勢力均衡（同盟どうしの力のつり合いで平和を保つ）や、集団的自衛権とは別の考え方。"}, {"id": "jieiken", "t": "自衛権（個別的・集団的）", "c": "sec", "y": "1945年〜", "d": "国連憲章51条が認める権利。自国が攻撃されたときに守るのが個別的自衛権、同盟国など密接な関係の国が攻撃されたときに一緒に守るのが集団的自衛権。使えるのは、安保理が必要な措置をとるまでの間とされ、使ったらすぐ安保理に報告する。", "trap": "集団的自衛権（仲間の国を守る）と、集団安全保障（国連全体で制裁を加える）は別のもの。日本は2014年の閣議決定で、集団的自衛権の限定的な行使を認めた。"}, {"id": "fusen", "t": "不戦条約", "c": "sec", "y": "1928年", "d": "国家の政策の手段としての戦争を放棄すると約束した条約。ケロッグ・ブリアン協定ともいう。", "trap": "自衛の戦争は禁止されず、違反への制裁の規定もなかった。"}, {"id": "block", "t": "ブロック経済", "c": "eco", "y": "1930年代", "d": "世界恐慌の後、イギリスやフランスなどが本国と植民地で閉じた経済圏をつくり、外の国に高い関税をかけたこと。", "trap": "この反省から、戦後のIMF・GATT体制（自由・無差別・多角）がつくられた。"}, {"id": "kokuren", "t": "国際連合", "c": "sec", "y": "1945年〜", "d": "第二次世界大戦後につくられた国際機関。主要機関は総会・安全保障理事会・経済社会理事会・信託統治理事会・国際司法裁判所・事務局。いまは193か国が加盟。", "trap": "総会は1国1票の多数決（重要問題は3分の2）。総会の決議は勧告にとどまる。"}, {"id": "anpori", "t": "安全保障理事会", "c": "sec", "y": "1945年〜", "d": "国連で平和と安全の維持に主な責任をもつ機関。常任理事国5か国と、任期2年の非常任理事国10か国の計15か国。", "trap": "実質事項の決定には、常任理事国すべてをふくむ9か国の賛成が必要。安保理の決定には加盟国をしばる力がある。"}, {"id": "kyohiken", "t": "拒否権", "c": "sec", "y": "", "d": "安保理の常任理事国（アメリカ・イギリス・フランス・ロシア・中国）が、実質事項の決定を1か国だけで止められる権利（大国一致の原則）。", "trap": "手続事項には拒否権を使えない。棄権や欠席は拒否権の行使とみなされない。"}, {"id": "reisen", "t": "冷戦", "c": "sec", "y": "1945〜1989年", "d": "アメリカを中心とする資本主義の西側と、ソ連を中心とする社会主義の東側の対立。米ソが直接戦うことはなかったため「冷たい戦争」とよばれた。", "trap": "西側：マーシャル・プラン、NATO。東側：コメコン、ワルシャワ条約機構。"}, {"id": "gatt", "t": "GATT（関税と貿易に関する一般協定）", "c": "eco", "y": "1947年", "d": "関税を下げ、輸入制限をなくして自由貿易を進める協定。原則は「自由・無差別・多角」。1995年にWTOへ発展した。", "trap": "GATTは「協定」、WTOは「国際機関」。"}, {"id": "round", "t": "ラウンド（多角的貿易交渉）", "c": "eco", "y": "", "d": "GATT・WTOで、多くの国がいっしょに関税の引き下げなどを話し合う交渉。ケネディ・ラウンド、東京ラウンド、ウルグアイ・ラウンド（1986〜94年）、ドーハ・ラウンド（2001年〜）など。", "trap": "ウルグアイ・ラウンド＝サービス・知的財産権・農産物の関税化、WTOの設立。"}, {"id": "palestine", "t": "パレスチナ問題", "c": "sec", "y": "1948年〜", "d": "イスラエルの建国をきっかけにした、イスラエルとパレスチナ人・アラブ諸国の対立。4度の中東戦争が起きた。", "trap": "1993年のオスロ合意で暫定自治が決まったが、和平は実現していない。"}, {"id": "nanmin", "t": "難民", "c": "glb", "y": "", "d": "人種・宗教・国籍・政治的意見などを理由に迫害を受けるおそれがあり、国外に逃れた人（難民条約の定義）。国連難民高等弁務官事務所（UNHCR）が保護する。", "trap": "経済的な理由で国を出た人や、国内にとどまる国内避難民は、条約上の難民にふくまれない。"}, {"id": "jinken", "t": "世界人権宣言・人権の国際的保障", "c": "glb", "y": "1948年〜", "d": "1948年の世界人権宣言をもとに、国際人権規約（1966年）、人種差別撤廃条約（1965年）、女子差別撤廃条約（1979年）、子どもの権利条約（1989年）、障害者権利条約（2006年）などがつくられた。", "trap": "世界人権宣言に法的拘束力はない。条約は批准した国をしばる。"}, {"id": "nato", "t": "NATO（北大西洋条約機構）", "c": "sec", "y": "1949年〜", "d": "アメリカ・カナダとヨーロッパの国々の軍事同盟。冷戦後も続き、東ヨーロッパの国々が加盟した（東方拡大）。", "trap": "冷戦後もなくなっていない（解散したのはワルシャワ条約機構）。2023年にフィンランド、2024年にスウェーデンが加盟。"}, {"id": "kokurengun", "t": "国連軍", "c": "sec", "y": "", "d": "国連憲章は、安保理と加盟国が特別協定を結んで国連軍をつくると定めているが、一度もつくられたことがない。", "trap": "朝鮮戦争の「国連軍」や湾岸戦争の多国籍軍は、憲章が定める正式な国連軍ではない。"}, {"id": "heiwakesshu", "t": "「平和のための結集」決議", "c": "sec", "y": "1950年", "d": "安保理が拒否権で機能しないとき、総会が緊急特別総会を開いて、集団的措置を加盟国に勧告できるとした決議。", "trap": "総会の決議は勧告で、法的拘束力はない。"}, {"id": "daisan", "t": "第三世界・非同盟", "c": "sec", "y": "1950〜60年代", "d": "東西どちらの陣営にも属さないアジア・アフリカなどの新しい独立国。平和五原則（1954年）、平和十原則（1955年）、非同盟諸国首脳会議（1961年）でまとまった。", "trap": "平和五原則＝周恩来とネルー、平和十原則＝アジア・アフリカ会議（バンドン会議）。"}, {"id": "wpo", "t": "ワルシャワ条約機構", "c": "sec", "y": "1955〜1991年", "d": "ソ連と東ヨーロッパの国々の軍事同盟。NATOに対抗してつくられ、冷戦の終結後に解散した。", "trap": ""}, {"id": "kaku", "t": "核兵器の軍縮", "c": "sec", "y": "", "d": "核兵器をめぐる条約は、実験の禁止（PTBT・CTBT）、拡散の防止（NPT）、米ソ（米ロ）の数の制限・削減（SALT・INF・START）、全面禁止（核兵器禁止条約）に分けると整理しやすい。", "trap": "日本は唯一の戦争被爆国だが、核兵器禁止条約には参加していない。"}, {"id": "pko", "t": "PKO（国連平和維持活動）", "c": "sec", "y": "1956年〜", "d": "紛争地域で、停戦の監視や選挙の支援などを行う国連の活動。国連憲章に明文の規定はなく、慣行として生まれた。", "trap": "原則は「当事者の同意・中立・自衛以外に武器を使わない」。憲章6章（平和的解決）と7章（強制措置）の間なので「6章半」とよばれる。"}, {"id": "ec", "t": "EC（ヨーロッパ共同体）", "c": "reg", "y": "1967年", "d": "ECSC（1952年）・EEC（1958年）・EURATOM（1958年）が統合してできた共同体。関税同盟をつくり、市場統合を進めた。1993年にEUへ発展した。", "trap": "EEC＝ローマ条約（1957年）、EU＝マーストリヒト条約（1993年発効）。"}, {"id": "shigen", "t": "資源ナショナリズム", "c": "glb", "y": "1960年代〜", "d": "自国の天然資源は自国が管理し、その利益を自国の発展に使うべきだという考え。OPECの結成や石油危機、NIEOの宣言にあらわれた。", "trap": ""}, {"id": "nanboku", "t": "南北問題", "c": "glb", "y": "1960年代〜", "d": "北半球に多い先進国と、南に多い発展途上国の経済格差の問題。途上国が一次産品の輸出にたよるモノカルチャー経済であることが原因の一つ。", "trap": "途上国どうしの格差は「南南問題」。"}, {"id": "nannan", "t": "南南問題", "c": "glb", "y": "1970年代〜", "d": "発展途上国の間で生まれた格差の問題。石油などの資源をもつ国や、工業化に成功したNIEs（新興工業経済地域）と、後発発展途上国（LDC）との差が広がった。", "trap": "先進国と途上国の格差（南北問題）と区別する。"}, {"id": "oecd", "t": "OECD（経済協力開発機構）", "c": "eco", "y": "1961年", "d": "先進国を中心とする国際機関。経済成長・途上国援助・貿易の拡大をめざす。下部に開発援助委員会（DAC）がある。", "trap": "日本の加盟は1964年。"}, {"id": "oda", "t": "ODA（政府開発援助）", "c": "glb", "y": "", "d": "先進国の政府が途上国に行う資金や技術の援助。贈与（無償資金協力・技術協力）と、返済が必要な円借款などがある。日本は2015年に開発協力大綱を定め、2023年に改定した。", "trap": "日本のODAは円借款の割合が高い。国連の目標「GNI比0.7％」に日本は届いていない。"}, {"id": "ptbt", "t": "部分的核実験禁止条約（PTBT）", "c": "sec", "y": "1963年", "d": "大気圏内・宇宙空間・水中での核実験を禁止した条約。米・英・ソが調印した。", "trap": "地下核実験は禁止されていない。"}, {"id": "ctbt", "t": "包括的核実験禁止条約（CTBT）", "c": "sec", "y": "1996年", "d": "地下をふくむ、あらゆる場所での核爆発実験を禁止する条約。", "trap": "まだ発効していない。臨界前核実験は禁止されていない。"}, {"id": "unctad", "t": "UNCTAD（国連貿易開発会議）", "c": "glb", "y": "1964年〜", "d": "南北問題を話し合う国連の会議。第1回でプレビッシュ報告が「援助より貿易を」と訴え、特恵関税などを求めた。", "trap": "特恵関税＝途上国からの輸入品だけ関税を低くすること。"}, {"id": "kiyaku", "t": "国際人権規約", "c": "glb", "y": "1966年採択・1976年発効", "d": "世界人権宣言を条約にしたもの。社会権規約（A規約）と自由権規約（B規約）、選択議定書からなる。日本は1979年に批准。", "trap": "日本は一部を留保し、個人通報制度を定めた選択議定書は批准していない。"}, {"id": "asean", "t": "ASEAN（東南アジア諸国連合）", "c": "reg", "y": "1967年〜", "d": "東南アジアの地域協力の機構。1993年からASEAN自由貿易地域（AFTA）を進め、2015年にASEAN経済共同体をつくった。", "trap": "原加盟国は5か国。2025年に東ティモールが加わり11か国。"}, {"id": "au", "t": "AU（アフリカ連合）", "c": "reg", "y": "2002年〜", "d": "アフリカの55の国と地域が加盟する地域機構。OAU（アフリカ統一機構、1963年）を発展させてつくられた。", "trap": "EUとちがい、共通の通貨はない。"}, {"id": "npt", "t": "NPT（核拡散防止条約）", "c": "sec", "y": "1968年調印・1970年発効", "d": "米・ロ・英・仏・中の5か国だけを核兵器国と認め、他の国が核兵器をもつことを禁じる条約。非核兵器国はIAEAの査察を受ける。1995年に無期限延長された。", "trap": "インド・パキスタン・イスラエルは未加盟。北朝鮮は2003年に脱退を宣言した。"}, {"id": "iaea", "t": "IAEA（国際原子力機関）", "c": "sec", "y": "1957年", "d": "原子力の平和利用を進め、軍事に使われないよう査察などを行う国際機関。", "trap": ""}, {"id": "sdr", "t": "SDR（特別引出権）", "c": "eco", "y": "1969年", "d": "IMFが加盟国に配分する準備資産。必要なときに他の加盟国から外貨を引き出せる権利。ドル不足を補うためにつくられた。", "trap": "SDRは紙幣や硬貨ではない。"}, {"id": "bw", "t": "ブレトン・ウッズ体制", "c": "eco", "y": "1944〜1971年", "d": "IMFとIBRDを柱とする戦後の国際通貨体制。金1オンス＝35ドルでドルと金を交換し、各国の通貨をドルに固定した（固定相場制、金・ドル本位制）。", "trap": "円は1949年から1ドル＝360円。1971年のニクソン・ショックで崩れた。"}, {"id": "imf", "t": "IMF（国際通貨基金）", "c": "eco", "y": "1945年〜", "d": "為替の安定と自由化をめざし、国際収支が赤字になった国に短期の資金を貸す国際機関。", "trap": "IBRD（世界銀行）は、復興や開発のための長期の資金を貸す。"}, {"id": "ibrd", "t": "IBRD（国際復興開発銀行、世界銀行）", "c": "eco", "y": "1945年〜", "d": "戦後の復興と、途上国の開発のために長期の資金を貸す国際機関。", "trap": "IMF＝短期・為替の安定、IBRD＝長期・開発。"}, {"id": "nixon", "t": "ニクソン・ショック", "c": "eco", "y": "1971年", "d": "アメリカのニクソン大統領がドルと金の交換を停止したこと。ブレトン・ウッズ体制がゆらいだ。", "trap": ""}, {"id": "smithsonian", "t": "スミソニアン協定", "c": "eco", "y": "1971年", "d": "ニクソン・ショックの後、ドルを切り下げて固定相場制を立て直した合意。円は1ドル＝308円になった。", "trap": "360円（1949年）→308円（1971年）→変動相場制（1973年）。"}, {"id": "hendo", "t": "変動相場制", "c": "eco", "y": "1973年〜", "d": "為替レートを外国為替市場の需要と供給で決める制度。1976年のキングストン合意で正式に認められた。", "trap": "変動相場制でも、政府・中央銀行が市場で通貨を売り買いする「為替介入」を行うことがある。"}, {"id": "kawase", "t": "円高・円安", "c": "eco", "y": "", "d": "1ドル＝100円が80円になるのが円高（円の価値が上がる）、120円になるのが円安。円高は輸入に有利で輸出に不利、円安はその逆になる。", "trap": "数字が小さくなるのが円高。日本の金利がアメリカより低いと、円安になりやすい。"}, {"id": "kokusaishushi", "t": "国際収支", "c": "eco", "y": "", "d": "1年間の外国とのお金の出入りの記録。経常収支（貿易・サービス収支、第一次所得収支、第二次所得収支）、資本移転等収支、金融収支などからなる。", "trap": "海外からの利子や配当は第一次所得収支。日本は貿易収支より第一次所得収支の黒字が大きい。"}, {"id": "salt", "t": "SALT・START（米ソの核兵器の制限・削減）", "c": "sec", "y": "1972年〜", "d": "SALT（戦略兵器制限条約）は数に上限を決め、START（戦略兵器削減条約、1991年）は数を減らした。2010年に米ロは新STARTを結んだ。", "trap": "SALT＝制限、START＝削減、INF条約＝全廃。新STARTは2026年2月に延長されずに失効した。"}, {"id": "ningen", "t": "国連人間環境会議", "c": "glb", "y": "1972年", "d": "ストックホルムで開かれた、環境をテーマにした初めての大規模な国際会議。「かけがえのない地球」をスローガンに、人間環境宣言を採択した。", "trap": "1992年の地球サミット（リオデジャネイロ）と区別する。"}, {"id": "unep", "t": "UNEP（国連環境計画）", "c": "glb", "y": "1972年", "d": "国連人間環境会議をうけてつくられた、環境問題を担当する国連の機関。本部はケニアのナイロビ。", "trap": ""}, {"id": "nieo", "t": "NIEO（新国際経済秩序）", "c": "glb", "y": "1974年", "d": "国連資源特別総会で途上国が求めた、新しい国際経済の仕組み。天然資源に対する恒久主権、一次産品の価格安定、多国籍企業の規制など。", "trap": ""}, {"id": "csce", "t": "CSCE・OSCE", "c": "sec", "y": "1975年〜", "d": "東西ヨーロッパとアメリカ・カナダが安全保障を話し合う会議（全欧安全保障協力会議）。1975年にヘルシンキ宣言を採択した。1995年にOSCE（欧州安全保障協力機構）になった。", "trap": ""}, {"id": "summit", "t": "サミット（主要国首脳会議）・G7", "c": "eco", "y": "1975年〜", "d": "主要国の首脳が世界の経済や政治を話し合う会議。いまはG7（米・日・独・英・仏・伊・加）とEU。", "trap": "1998〜2013年はロシアも加わりG8。2014年にロシアは参加を停止された。"}, {"id": "shinreisen", "t": "新冷戦", "c": "sec", "y": "1979〜1985年", "d": "ソ連のアフガニスタン侵攻をきっかけに、米ソの対立が再び強まった時期。", "trap": ""}, {"id": "joshi", "t": "女子差別撤廃条約", "c": "glb", "y": "1979年採択", "d": "政治・経済・社会・家庭のあらゆる分野で女性への差別をなくすことを求める条約。日本は1985年に批准した。", "trap": "批准に合わせて、男女雇用機会均等法の制定（1985年）、国籍法の父母両系主義への改正、家庭科の男女共修が行われた。"}, {"id": "kaiyo", "t": "国連海洋法条約", "c": "sec", "y": "1982年採択・1994年発効", "d": "海のルールを定めた条約。領海は12海里、排他的経済水域（EEZ）は200海里まで。", "trap": "EEZでは沿岸国が資源を管理するが、他国の船も自由に通れる。公海はどの国のものでもない。"}, {"id": "ruiseki", "t": "累積債務問題", "c": "eco", "y": "1980年代〜", "d": "途上国が外国から借りたお金を返せなくなる問題。1982年のメキシコの危機から中南米に広がった。", "trap": "返済の繰り延べ（リスケジューリング）や、債務の帳消しが行われた。"}, {"id": "perestroika", "t": "ペレストロイカ", "c": "sec", "y": "1985年〜", "d": "ソ連のゴルバチョフ書記長が進めた改革。情報公開（グラスノスチ）や新思考外交とともに進められ、冷戦の終結につながった。", "trap": ""}, {"id": "plaza", "t": "プラザ合意", "c": "eco", "y": "1985年", "d": "G5（米・英・仏・西独・日）がドル高を正すために協調介入することに合意した。急速な円高が進んだ。", "trap": "G5であってG7ではない。"}, {"id": "futago", "t": "双子の赤字", "c": "eco", "y": "1980年代", "d": "アメリカの財政赤字と経常収支（貿易）赤字が同時に大きくなったこと。プラザ合意の背景になった。", "trap": ""}, {"id": "wto", "t": "WTO（世界貿易機関）", "c": "eco", "y": "1995年", "d": "GATTを引き継いだ国際機関。モノに加えてサービスや知的財産権も扱い、加盟国の貿易の争いを解決する。", "trap": "紛争の処理はネガティブ・コンセンサス方式で、GATTより強い。"}, {"id": "ozone", "t": "オゾン層の保護", "c": "glb", "y": "1985年・1987年", "d": "フロンなどがオゾン層をこわすのを防ぐため、ウィーン条約（1985年）とモントリオール議定書（1987年）がつくられた。", "trap": "温暖化対策（京都議定書・パリ協定）と区別する。"}, {"id": "inf", "t": "INF（中距離核戦力）全廃条約", "c": "sec", "y": "1987年", "d": "米ソが地上発射の中距離ミサイルをすべて廃棄することを決めた条約。", "trap": "2019年にアメリカが離脱し、失効した。"}, {"id": "malta", "t": "マルタ会談", "c": "sec", "y": "1989年", "d": "アメリカのブッシュ大統領とソ連のゴルバチョフ書記長が地中海のマルタ島で会談し、冷戦の終結を宣言した。", "trap": "ソ連の解体は2年後の1991年。"}, {"id": "apec", "t": "APEC（アジア太平洋経済協力）", "c": "reg", "y": "1989年〜", "d": "アジア太平洋の国と地域による、ゆるやかな経済協力の会議。「開かれた地域協力」をかかげる。", "trap": "拘束力のある協定ではない。"}, {"id": "kodomo", "t": "子どもの権利条約", "c": "glb", "y": "1989年採択", "d": "18歳未満の子どもの権利を定めた条約。生きる・育つ・守られる・参加する権利、意見を表明する権利などを定めた。日本は1994年に批准した。", "trap": ""}, {"id": "wangan", "t": "湾岸戦争", "c": "sec", "y": "1991年", "d": "クウェートに侵攻したイラクに対し、安保理の決議にもとづいて多国籍軍が攻撃した戦争。", "trap": "湾岸戦争は安保理の決議あり、イラク戦争（2003年）は明確な決議なし。"}, {"id": "rio", "t": "地球サミット（国連環境開発会議）", "c": "glb", "y": "1992年", "d": "リオデジャネイロで開かれた会議。「持続可能な開発」を理念に、リオ宣言とアジェンダ21を採択した。気候変動枠組条約と生物多様性条約の署名が始まった。", "trap": "ストックホルムの国連人間環境会議（1972年）と区別する。"}, {"id": "jizoku", "t": "持続可能な開発", "c": "glb", "y": "1987年〜", "d": "将来の世代の必要を損なわずに、いまの世代の必要を満たす開発。1987年の国連の委員会（ブルントラント委員会）の報告で示された。", "trap": ""}, {"id": "minzoku", "t": "民族紛争", "c": "sec", "y": "1990年代〜", "d": "冷戦後、民族や宗教のちがいから起きた紛争。旧ユーゴスラビア、ルワンダ、チェチェンなど。大量の難民が生まれた。", "trap": "住民を守るための軍事介入（人道的介入）や「保護する責任」が議論になった。"}, {"id": "eu", "t": "EU（ヨーロッパ連合）", "c": "reg", "y": "1993年〜", "d": "マーストリヒト条約で発足した。経済だけでなく、外交・安全保障や司法の協力も進める。いまは27か国。", "trap": "イギリスは2020年に離脱した。ユーロを使っていない加盟国もある。"}, {"id": "nafta", "t": "NAFTA・USMCA", "c": "reg", "y": "1994年〜", "d": "アメリカ・カナダ・メキシコの自由貿易協定。2020年にUSMCA（米国・メキシコ・カナダ協定）に置きかわった。", "trap": ""}, {"id": "mercosur", "t": "MERCOSUR（南米南部共同市場）", "c": "reg", "y": "1995年〜", "d": "ブラジル・アルゼンチン・ウルグアイ・パラグアイが始めた関税同盟。2024年にボリビアも正式に加わった。", "trap": "域外に共通の関税をかける「関税同盟」で、国ごとに関税を決める「自由貿易協定」とは別。ベネズエラは加盟したが資格停止中。"}, {"id": "ningenanzen", "t": "人間の安全保障", "c": "glb", "y": "1994年", "d": "国家だけでなく、一人ひとりの人間を、恐怖（紛争・暴力）と欠乏（貧困・病気）から守るという考え方。国連開発計画（UNDP）が示した。", "trap": "日本が外交の柱としてきた考え方。"}, {"id": "hedge", "t": "ヘッジファンド・投機マネー", "c": "eco", "y": "", "d": "国境をこえて短期で利益を求めて動く資金。アジア通貨危機（1997年）の一因になった。", "trap": ""}, {"id": "kyoto", "t": "京都議定書", "c": "glb", "y": "1997年採択・2005年発効", "d": "先進国に温室効果ガスの数値削減目標を義務づけた（日本は1990年比6％減）。アメリカは2001年に離脱した。", "trap": "途上国には削減義務がない。パリ協定ではすべての国が目標を出す。"}, {"id": "haishutsu", "t": "排出量取引", "c": "glb", "y": "", "d": "温室効果ガスの排出の枠を国や企業の間で売り買いする仕組み。京都議定書の「京都メカニズム」の一つ。", "trap": ""}, {"id": "ngo", "t": "NGO（非政府組織）", "c": "glb", "y": "", "d": "政府ではない民間の団体。対人地雷禁止条約（1997年）や核兵器禁止条約（2017年）で、NGOが条約づくりを動かした。国境なき医師団なども有名。", "trap": "NPO（非営利組織）と重なる部分が多い。"}, {"id": "icc", "t": "ICC（国際刑事裁判所）", "c": "sec", "y": "2002年〜", "d": "集団殺害犯罪・人道に対する犯罪・戦争犯罪などをおかした個人を裁く常設の裁判所。オランダのハーグにある。日本は2007年に加盟した。", "trap": "「個人」を裁く。アメリカ・中国・ロシアは加盟していない。"}, {"id": "icj", "t": "ICJ（国際司法裁判所）", "c": "sec", "y": "1946年〜", "d": "国連の主要機関の一つ。国家と国家の争いを国際法にもとづいて裁く。オランダのハーグにある。", "trap": "当事国の両方が同意しないと裁判を始められない。個人は訴えられない。"}, {"id": "euro", "t": "ユーロ", "c": "reg", "y": "1999年〜", "d": "EUの共通通貨。金融政策は欧州中央銀行（ECB）が統一して行う。2026年にブルガリアが加わり、21か国が使っている。", "trap": "財政政策は各国が行うため、ギリシャ危機（2010年）のようなユーロ危機が起きた。"}, {"id": "mdgs", "t": "MDGs（ミレニアム開発目標）", "c": "glb", "y": "2000〜2015年", "d": "国連ミレニアム宣言をもとにした8つの目標。極度の貧困と飢餓の撲滅などを、2015年までにめざした。", "trap": "途上国が中心。SDGsは先進国もふくむ。"}, {"id": "sdgs", "t": "SDGs（持続可能な開発目標）", "c": "glb", "y": "2015年", "d": "2030年までの17の目標と169のターゲット。貧困・教育・ジェンダー・気候変動などをふくみ、すべての国が取り組む。", "trap": "「だれ一人取り残さない」。MDGsを引き継いだ。"}, {"id": "tero", "t": "国際テロ", "c": "sec", "y": "2001年〜", "d": "国家ではない組織が、政治的な目的で行う暴力。2001年の同時多発テロ以降、「テロとの戦い」が国際政治の大きな課題になった。", "trap": ""}, {"id": "fta", "t": "FTA・EPA", "c": "reg", "y": "", "d": "FTA（自由貿易協定）は関税などをなくす協定。EPA（経済連携協定）は、それに投資・人の移動・知的財産なども加えた広い協定。", "trap": "WTOの交渉が行きづまり、2国間・地域でFTA・EPAを結ぶ動きが広がった。"}, {"id": "unilateral", "t": "ユニラテラリズム（単独行動主義）", "c": "sec", "y": "", "d": "国際協調よりも自国の判断を優先して行動すること。イラク戦争やパリ協定からの離脱が例。反対の考えはマルチラテラリズム（多国間主義）。", "trap": "マルチカルチュラリズム（多文化主義）とは別の言葉。"}, {"id": "lehman", "t": "リーマン・ショック", "c": "eco", "y": "2008年", "d": "アメリカの投資銀行リーマン・ブラザーズの破綻をきっかけにした世界金融危機。", "trap": ""}, {"id": "g20", "t": "G20", "c": "eco", "y": "2008年〜（首脳会議）", "d": "G7に、中国・インド・ブラジルなどの新興国やEUなどを加えた枠組み。リーマン・ショック後、首脳会議が開かれるようになった。", "trap": ""}, {"id": "brics", "t": "BRICS・新興国", "c": "eco", "y": "2000年代〜", "d": "ブラジル・ロシア・インド・中国・南アフリカの頭文字。高い成長を続ける新興国の代表。2024年にエジプト・エチオピア・イラン・アラブ首長国連邦、2025年にインドネシアが加わった。", "trap": ""}, {"id": "paris", "t": "パリ協定", "c": "glb", "y": "2015年採択・2016年発効", "d": "途上国をふくむすべての締約国が温室効果ガスの削減目標を出し、5年ごとに更新する。気温上昇を2℃より十分低く、1.5℃に抑える努力をする。", "trap": "目標の達成そのものは義務ではない。アメリカは2026年1月に再び離脱した（2025年1月に通告）。"}, {"id": "brexit", "t": "ブレグジット（イギリスのEU離脱）", "c": "reg", "y": "2016年決定・2020年離脱", "d": "2016年の国民投票でEU離脱が決まり、2020年1月末に離脱した。", "trap": ""}, {"id": "tpnw", "t": "核兵器禁止条約", "c": "sec", "y": "2017年採択・2021年発効", "d": "核兵器の開発・保有・使用などを全面的に禁止する条約。NGOのICANが推進した。", "trap": "核兵器保有国と日本は参加していない。"}, {"id": "tpp", "t": "TPP（環太平洋パートナーシップ協定）", "c": "reg", "y": "2018年発効（TPP11）", "d": "太平洋をかこむ国々の経済連携協定。アメリカの離脱後、11か国で発効した（CPTPP）。2024年にイギリスが加わった。", "trap": "アメリカは入っていない。RCEPとは別の協定。"}, {"id": "rcep", "t": "RCEP（地域的な包括的経済連携）", "c": "reg", "y": "2022年発効", "d": "ASEAN10か国と日本・中国・韓国・オーストラリア・ニュージーランドの経済連携協定。", "trap": "中国が入っている。インドは入っていない。"}, {"id": "shogai", "t": "障害者権利条約", "c": "glb", "y": "2006年採択", "d": "障害を理由とする差別を禁止し、合理的配慮を求める条約。日本は2014年に批准した。", "trap": "合理的配慮をしないことも差別にあたる。"}, {"id": "kankyojoyaku", "t": "地球環境を守る条約", "c": "glb", "y": "1971年〜", "d": "ラムサール条約（1971年、湿地）、ワシントン条約（1973年、絶滅のおそれのある野生動植物の取引）、ウィーン条約（1985年、オゾン層）、バーゼル条約（1989年、有害廃棄物の越境移動）、生物多様性条約（1992年）など。", "trap": "ラムサール＝湿地、ワシントン＝野生動植物の取引、バーゼル＝有害廃棄物。"}, {"id": "fairtrade", "t": "フェアトレード", "c": "glb", "y": "", "d": "途上国の生産者から、適正な価格で継続して商品を買い、生産者の生活と自立を支える取り組み。", "trap": "援助ではなく、公正な「取引」による支援。"}, {"id": "microcredit", "t": "マイクロクレジット", "c": "glb", "y": "", "d": "貧しい人々に、担保なしで少額のお金を貸し、仕事を始める手助けをする仕組み。バングラデシュのグラミン銀行が有名（2006年ノーベル平和賞）。", "trap": ""}];
+const CAT=CFG.cats,ERAS=CFG.eras,KEY=CFG.store,MK=CFG.mock;
+for(const [k,v] of Object.entries(CAT))document.documentElement.style.setProperty("--c-"+k,`light-dark(${v.l},${v.d})`);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const TMap=Object.fromEntries(TM.map(t=>[t.id,t]));
+const EMap=Object.fromEntries(EV.map(e=>[e.id,e]));
+const evOfTerm=id=>EV.filter(e=>e.terms.includes(id));
+const store={get(k,d){try{const v=localStorage.getItem(KEY+"-"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(KEY+"-"+k,JSON.stringify(v))}catch(e){}}};
+const st={cats:new Set(),mock:false,mock2:false,q:"",cats2:new Set(),q2:"",quiz:false,known:new Set(store.get("known",[])),revealed:new Set(),view:store.get("view",innerWidth<600?"list":"strip"),W:150};
+const tagHtml=c=>`<span class="tag" style="color:var(--c-${c})">${esc(CAT[c].n)}</span>`;
+const mockShort=e=>MK.tag||("模試 "+e.mock.split(/[（：]/)[0]);
+$("#foot").textContent=CFG.footer;
+$("#lgd").innerHTML=`<i></i>＝${esc(MK.flag)}`;
+if(CFG.termTab)$("#tab-terms").textContent=CFG.termTab;
+$("#q2").placeholder=CFG.searchTm;$("#qs-mock").textContent=MK.quiz;
+
+// 時代と全体図の目盛り（時代ごとに幅 w を決められる。w がなければ実際の年数）
+const Y0=ERAS[0].a,Y1=ERAS[ERAS.length-1].b;
+ERAS.forEach(e=>{e.w=e.w||(e.b-e.a)});
+const TOT=ERAS.reduce((s,e)=>s+e.w,0);
+function fr(y){y=Math.max(Y0,Math.min(Y1,y));let acc=0;for(const e of ERAS){if(y<e.b||e===ERAS[ERAS.length-1])return(acc+(y-e.a)/(e.b-e.a)*e.w)/TOT;acc+=e.w}return 1}
+function yAt(f){const t=Math.max(0,Math.min(1,f))*TOT;let acc=0;for(const e of ERAS){if(t<=acc+e.w||e===ERAS[ERAS.length-1])return e.a+(t-acc)/e.w*(e.b-e.a);acc+=e.w}return Y1}
+const eraOf=y=>ERAS.find(e=>y>=e.a&&y<e.b)||(y<Y0?ERAS[0]:ERAS[ERAS.length-1]);
+const ico=c=>`<svg><use href="#i-${CAT[c].icon}"/></svg>`;
+const eraRange=e=>e.r||`${e.a}〜${e.b>=Y1?"現在":e.b+"年"}`;
+const LASTY=Math.max(...EV.map(e=>e.y));
+
+function filtersHtml(set,tab){const m=tab===2?st.mock2:st.mock;return `<button class="chip mockchip" data-mock="${tab}" aria-pressed="${m}">${esc(MK.chip)}</button>`+Object.entries(CAT).map(([k,v])=>`<button class="chip" data-cat="${k}" aria-pressed="${set.has(k)}">${ico(k)}${esc(v.n)}</button>`).join("")}
+function renderFilters(){
+  $("#filters").innerHTML=filtersHtml(st.cats,1)+`<div class="search"><input id="q" type="search" placeholder="${esc(CFG.searchEv)}" aria-label="出来事をさがす" value="${esc(st.q)}"></div>`;
+  $("#filters2").innerHTML=filtersHtml(st.cats2,2);
+}
+const hit=(e,q)=>!q||[e.t,e.s,e.bg,e.d,e.af,String(e.y)].join(" ").includes(q);
+function visibleEvents(){return EV.filter(e=>(!st.cats.size||st.cats.has(e.c))&&(!st.mock||e.mock)&&hit(e,st.q))}
+
+function renderMini(){
+  const vs=visibleEvents(),m=$("#mini");
+  const segs=ERAS.map(e=>`<span class="mseg" style="left:${fr(e.a)*100}%;width:calc(${(fr(e.b)-fr(e.a))*100}% + 6px);background:${e.col}"></span>`).join("");
+  const yc={};
+  const sts=vs.map(e=>{const k=e.y;yc[k]=(yc[k]||0)+1;const h=8+((yc[k]-1)%3)*9+(e.mock?6:0);return `<span class="mst${e.mock?" mk":""}" style="left:${fr(e.y+.5)*100}%;height:${h}px;background:${eraOf(e.y).col}"></span>`}).join("");
+  const L=m.clientWidth<520?CFG.mini.narrow:CFG.mini.wide;
+  const labs=L.map((y,i)=>`<span class="mlab${i===0?" first":i===L.length-1?" last":""}" style="left:${fr(y+.5)*100}%">${y}</span>`).join("");
+  m.innerHTML=segs+sts+labs+`<span class="vp" id="vp"></span>`;
+  updVP();
+}
+let lay=[];
+function fitStrip(){const s=$("#strip");if(s.hidden||!s.offsetParent)return;const top=s.getBoundingClientRect().top+scrollY;s.style.height=Math.round(Math.min(540,Math.max(360,innerHeight-top-14)))+"px"}
+function renderStrip(){
+  const vs=visibleEvents(),W=st.W,G=270,H=$("#strip").clientHeight||460,half=H/2;
+  lay=[];let x=24,html="",cur=null,segStart=0,bands="",i=0;
+  const closeSeg=(er,endX)=>{bands+=`<span class="band" style="left:${segStart}px;width:${endX-segStart}px;background:${er.col}"></span>`};
+  vs.forEach(e=>{const er=eraOf(e.y);
+    if(!cur||er.id!==cur.id){if(cur)closeSeg(cur,x-W/2+8);segStart=x-(cur?W/2-10:0);cur=er;
+      html+=`<button class="elab" data-era="${er.id}" style="left:${segStart+24}px">${esc(er.n)}<small>${esc(eraRange(er))}</small></button>`;
+      x=segStart+G;}
+    const up=i%2===0,h=half-17-14;
+    lay.push({id:e.id,x,y:e.y});
+    html+=`<span class="ring" style="left:${x}px;border-color:${er.col}"></span>`;
+    html+=`<button class="pin ${up?"up":"dn"}" data-ev="${e.id}" style="left:${x-28}px;width:${2*W-6}px;height:${h}px;${up?"top:14px":"bottom:14px"}" aria-label="${e.y}年 ${esc(e.t)}"><span class="pc" style="border-color:${er.col};color:${er.col}">${ico(e.c)}${e.mock&&!st.mock?'<span class="mdot"></span>':""}</span><span class="ps" style="background:${er.col}"></span><span class="pt"><span class="py">${e.y}<small>${esc(e.m||"")}</small></span><span class="ptt">${esc(e.t)}</span></span></button>`;
+    x+=W;i++;});
+  if(cur)closeSeg(cur,x-W/2+W+40);
+  $("#track").style.width=(vs.length?x+W+60:600)+"px";
+  $("#track").innerHTML=vs.length?bands+html:`<p class="empty">条件に合う出来事がありません。</p>`;
+  renderMini();
+}
+function renderList(){
+  const vs=visibleEvents();let html="",cur="";
+  vs.forEach(e=>{const er=eraOf(e.y);if(er.id!==cur){cur=er.id;html+=`<div class="era-h" id="lh-${er.id}" style="border-left-color:${er.col}"><h2>${esc(er.n)}（${esc(eraRange(er))}）</h2><p>${esc(er.s)}</p></div>`}
+    html+=`<button class="ev" data-ev="${e.id}" style="border-left-color:${er.col}"><span class="yr">${e.y}<span class="mo">${esc(e.m||"")}</span></span><span><h3>${esc(e.t)}</h3><p>${esc(e.s)}</p><span class="tags">${tagHtml(e.c)}${e.mock?`<span class="tag mk">${esc(mockShort(e))}</span>`:""}</span></span></button>`});
+  $("#list").innerHTML=vs.length?`<div class="list">${html}</div>`:`<p class="empty">条件に合う出来事がありません。絞り込みを変えてください。</p>`;
+}
+function renderTL(){if(st.view==="strip")renderStrip();else renderMini();renderList()}
+function setView(v){st.view=v;store.set("view",v);$("#v-strip").setAttribute("aria-pressed",v==="strip");$("#v-list").setAttribute("aria-pressed",v==="list");$("#strip").hidden=v!=="strip";$("#list").hidden=v==="strip";if(v==="strip"){fitStrip();renderStrip()}else renderMini()}
+// 年 <-> 横の年表の位置
+function xOfYear(y){if(!lay.length)return 0;let b=lay[0];for(const p of lay){if(p.y<=y)b=p;else break}return b.x}
+function yearAt(x){if(!lay.length)return Y0;let b=lay[0];for(const p of lay){if(p.x<=x)b=p;else break}return b.y}
+function updVP(){const s=$("#strip"),vp=$("#vp");if(!vp)return;if(!lay.length||s.hidden){vp.style.display="none";return}
+  vp.style.display="";const a=yearAt(s.scrollLeft+40),b=yearAt(s.scrollLeft+s.clientWidth-40);
+  vp.style.left=`calc(${fr(a)*100}% - 2px)`;vp.style.width=`calc(${(fr(b+1)-fr(a))*100}% + 4px)`;}
+let raf=0;$("#strip").addEventListener("scroll",()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(updVP)},{passive:true});
+function goYear(y,smooth){const s=$("#strip");if(st.view!=="strip"){const t=visibleEvents().find(e=>e.y>=y)||visibleEvents().slice(-1)[0];if(t)document.querySelector(`#list [data-ev="${t.id}"]`)?.scrollIntoView({behavior:"smooth",block:"center"});return}s.scrollTo({left:Math.max(0,xOfYear(y)-s.clientWidth/2+st.W/2),behavior:smooth?"smooth":"auto"})}
+{let drag=false,last=0;const m=$("#mini");const f=ev=>{const r=m.getBoundingClientRect();const y=Math.floor(yAt((ev.clientX-r.left)/r.width));goYear(Math.min(LASTY,Math.max(Y0,y)),!drag)};
+ m.addEventListener("pointerdown",ev=>{drag=false;m.setPointerCapture(ev.pointerId);f(ev);drag=true});
+ m.addEventListener("pointermove",ev=>{if(drag&&ev.buttons&&st.view==="strip"&&ev.timeStamp-last>30){last=ev.timeStamp;f(ev)}});m.addEventListener("pointerup",()=>{drag=false});}
+// マウスのホイールで横に動かす（端まで来たら、ページの縦スクロールにもどす）
+$("#strip").addEventListener("wheel",ev=>{const s=ev.currentTarget;if(Math.abs(ev.deltaY)<=Math.abs(ev.deltaX))return;const max=s.scrollWidth-s.clientWidth;if((ev.deltaY<0&&s.scrollLeft<=0)||(ev.deltaY>0&&s.scrollLeft>=max-1))return;s.scrollLeft+=ev.deltaY;ev.preventDefault()},{passive:false});
+$("#v-strip").onclick=()=>setView("strip");$("#v-list").onclick=()=>setView("list");
+let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(st.view!=="strip"||$("#view-timeline").hidden){renderMini();return}const s=$("#strip"),at0=s.scrollLeft<5,y=yearAt(s.scrollLeft+s.clientWidth/2);fitStrip();renderStrip();if(!at0)goYear(y)},150)});
+function renderTerms(){
+  const q=st.q2;const vs=TM.filter(t=>(!st.cats2.size||st.cats2.has(t.c))&&(!st.mock2||evOfTerm(t.id).some(e=>e.mock))&&(!q||(t.t+t.d+t.trap+t.y).includes(q)));
+  $("#tgrid").innerHTML=vs.length?vs.map(t=>{const show=!st.quiz||st.revealed.has(t.id);return `<button class="tm" data-tm="${t.id}">${st.known.has(t.id)?'<span class="ok">覚えた</span>':""}<h3>${esc(t.t)}</h3><div class="y">${t.y?esc(t.y)+"　":""}${esc(CAT[t.c].n)}</div>${show?`<p>${esc(t.d)}</p>`:`<div class="cover">タップして説明を見る</div>`}</button>`}).join(""):`<p class="empty">見つかりませんでした。別のことばで探してください。</p>`;
+  $("#progress").textContent=st.known.size?`覚えた ${st.known.size} / ${TM.length}語`:"";
+}
+
+// 年代順クイズ
+const qz={n:store.get("qn",3),scope:"all",items:[],pick:[],done:false,ok:0,total:0};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function makeQuiz(){
+  const pool=EV.filter(e=>qz.scope==="all"||e.mock),n=qz.n;
+  for(let t=0;t<80;t++){
+    const a=pool[Math.floor(Math.random()*pool.length)];let win=8,cand=[];
+    while(win<500){cand=pool.filter(e=>Math.abs(e.y-a.y)<=win);if(new Set(cand.map(e=>e.y)).size>=n)break;win+=6}
+    const ys=new Set([a.y]),sel=[a];
+    for(const e of shuffle(cand)){if(sel.length>=n)break;if(!ys.has(e.y)){ys.add(e.y);sel.push(e)}}
+    if(sel.length<n)continue;
+    for(let k=0;k<10&&sel.every((e,i)=>!i||sel[i-1].y<e.y);k++)shuffle(sel);
+    qz.items=sel;qz.pick=[];qz.done=false;qz.give=false;renderQuiz();return;
+  }
+}
+function renderQuiz(){
+  document.querySelectorAll("[data-qn]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.qn===qz.n));
+  document.querySelectorAll("[data-qs]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.qs===qz.scope));
+  const hide=s=>String(s).replace(/[（(][^（()）]*(1[5-9]|20)\d\d[^（()）]*[）)]/g,"").replace(/(1[5-9]|20)\d\d(年代|年)?/g,"＿＿＿＿年");// 答えになる年をふせる
+  const cards=qz.items.map((e,i)=>{const k=qz.pick.indexOf(i);return `<button class="qc${k>=0?" on":""}" data-q="${i}" aria-pressed="${k>=0}" ${qz.done?"disabled":""}><span class="qn" aria-hidden="true">${k>=0?k+1:""}</span><span class="qt"><b>${esc(hide(e.t))}</b><small>${esc(hide(e.s))}</small></span>${k>=0?`<span class="sr" style="position:absolute;left:-9999px">${k+1}番目に選択</span>`:""}</button>`}).join("");
+  let res="";
+  if(qz.done){
+    const sorted=[...qz.items].sort((a,b)=>a.y-b.y),mine=qz.pick.map(i=>qz.items[i]),ok=!qz.give&&mine.every((e,i)=>e===sorted[i]);
+    res=`<div class="qres ${ok?"good":"bad"}"><p class="qv">${ok?"○ 正解！":(qz.give?"答えはこうです":"順番がちがっていました。正しい順はこうです")}</p><ol class="qans">${sorted.map((e,i)=>{const p=mine.indexOf(e)+1;return `<li><button class="qa" data-ev="${e.id}"><span class="qy">${e.y}<small>${esc(e.m||"")}</small></span><span><b>${i+1}. ${esc(e.t)}</b>${qz.give?"":p===i+1?'<span class="qm ok">○ 合っている</span>':`<span class="qm ng">△ あなたは${p}番目にえらんだ</span>`}</span></button></li>`}).join("")}</ol><p class="hint" style="margin-top:8px">${ok||qz.give?"":"まちがえた所が覚えどころです。"}出来事をタップすると、くわしい説明が開きます。</p></div>`;
+  }
+  $("#qbox").innerHTML=`<div class="qcards">${cards}</div>`+res;
+  $("#qfoot").innerHTML=qz.done?`<button class="btn big" id="qnext">次の問題 →</button>`:`<button class="btn" id="qreset" ${qz.pick.length?"":"disabled"}>選びなおす</button> <button class="btn" id="qgive">答えを見る</button>`;
+  $("#qscore").textContent=qz.total?`この画面で ${qz.ok} / ${qz.total}問 正解（記録は残りません）`:"";
+  const nx=$("#qnext");if(nx){nx.onclick=()=>{makeQuiz();$("#qbox .qc")?.focus({preventScroll:true});$("#view-quiz").scrollIntoView({block:"start"})}}
+  const rs=$("#qreset");if(rs)rs.onclick=()=>{qz.pick=[];renderQuiz()};
+  const gv=$("#qgive");if(gv)gv.onclick=()=>{qz.give=true;qz.done=true;qz.pick=[];renderQuiz();$("#qnext")?.focus({preventScroll:true});$("#qbox .qres")?.scrollIntoView({behavior:"smooth",block:"nearest"})};
+}
+function pickQ(i){
+  if(qz.done)return;const k=qz.pick.indexOf(i);
+  if(k>=0)qz.pick.splice(k,1);else qz.pick.push(i);
+  if(qz.pick.length===qz.n){qz.done=true;qz.total++;const sorted=[...qz.items].sort((a,b)=>a.y-b.y);if(qz.pick.every((j,p)=>qz.items[j]===sorted[p]))qz.ok++}
+  renderQuiz();
+  if(qz.done){$("#qnext")?.focus({preventScroll:true});$("#qbox .qres")?.scrollIntoView({behavior:"smooth",block:"nearest"})}else document.querySelector(`[data-q="${i}"]`)?.focus({preventScroll:true});
+}
+
+// 詳しい説明（シート）
+let ctx=null,lastFocus=null;
+function openSheet(){lastFocus=document.activeElement;$("#sheet").classList.add("open");$("#scrim").classList.add("open");$("#sheet").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";$("#sh-body").scrollTop=0;$("#close").focus({preventScroll:true})}
+function closeSheet(){$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");$("#sheet").setAttribute("aria-hidden","true");document.body.style.overflow="";ctx=null;if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true})}
+const blk=(h,p,cls="")=>p?`<div class="blk ${cls}"><h4>${h}</h4><p>${esc(p)}</p></div>`:"";
+function showEvent(id){
+  const e=EMap[id];if(!e)return;ctx={type:"ev",id};
+  $("#sh-year").textContent=`${e.y}年${e.m?" "+e.m:""}　｜　${eraOf(e.y).n}`;
+  $("#sh-title").textContent=e.t;$("#sh-sub").textContent=e.s;
+  $("#sh-tags").innerHTML=tagHtml(e.c)+(e.mock?`<span class="tag mk">${esc(MK.flag)}</span>`:"");
+  const rel=e.terms.map(t=>TMap[t]).filter(t=>t&&!e.t.includes(t.t.split("（")[0]));
+  $("#sh-body").innerHTML=blk("背景・理由（なぜ起きた？）",e.bg)+blk("どんな出来事？",e.d)+blk("その後・影響",e.af)+(e.mock?`<div class="blk mockb"><h4>${esc(MK.head)}</h4><p>${esc(e.mock)}</p></div>`:"")+(rel.length?`<div class="blk"><h4>関連する用語（タップで確認）</h4><div class="links">${rel.map(t=>`<button class="lk" data-tm="${t.id}">${esc(t.t)}</button>`).join("")}</div></div>`:"");
+  const vs=visibleEvents(),i=vs.findIndex(x=>x.id===id);const list=i<0?EV:vs,j=i<0?EV.findIndex(x=>x.id===id):i;
+  $("#sh-foot").innerHTML=`<button class="nav" id="prev" ${j<=0?"disabled":""}>← 前の出来事</button><button class="nav" id="next" ${j>=list.length-1?"disabled":""}>次の出来事 →</button>`;
+  $("#prev").onclick=()=>list[j-1]&&showEvent(list[j-1].id);$("#next").onclick=()=>list[j+1]&&showEvent(list[j+1].id);
+  if(!$("#sheet").classList.contains("open"))openSheet();else $("#sh-body").scrollTop=0;
+}
+function showTerm(id){
+  const t=TMap[id];if(!t)return;ctx={type:"tm",id};st.revealed.add(id);
+  $("#sh-year").textContent=t.y||"用語";$("#sh-title").textContent=t.t;$("#sh-sub").textContent="";$("#sh-tags").innerHTML=tagHtml(t.c);
+  const evs=evOfTerm(id);
+  $("#sh-body").innerHTML=blk("意味・ポイント",t.d)+blk("まちがえやすいポイント",t.trap,"trapb")+(evs.length?`<div class="blk"><h4>年表で見る（タップで出来事へ）</h4><div class="links">${evs.map(e=>`<button class="lk" data-ev="${e.id}">${e.y}年　${esc(e.t)}</button>`).join("")}</div></div>`:"");
+  const k=st.known.has(id);
+  $("#sh-foot").innerHTML=`<button class="mark" id="known" aria-pressed="${k}">${k?"✓ 覚えた（タップで取り消し）":"覚えたらタップ"}</button>`;
+  $("#known").onclick=()=>{st.known.has(id)?st.known.delete(id):st.known.add(id);store.set("known",[...st.known]);renderTerms();showTerm(id)};
+  renderTerms();
+  if(!$("#sheet").classList.contains("open"))openSheet();else $("#sh-body").scrollTop=0;
+}
+
+// タブ
+const TABS=["timeline","terms","quiz"];
+function setTab(name,push){
+  if(!TABS.includes(name))name="timeline";
+  TABS.forEach(t=>{const on=t===name;$("#tab-"+t).setAttribute("aria-selected",on);$("#tab-"+t).tabIndex=on?0:-1;$("#view-"+t).hidden=!on});
+  if(push&&location.hash!=="#"+name)history.replaceState(null,"","#"+name);
+  store.set("tab",name);
+  document.querySelector("body>footer").hidden=name!=="timeline";
+  $(".lead").hidden=name!=="timeline";
+  if(name==="timeline"&&st.view==="strip")requestAnimationFrame(()=>{fitStrip();renderStrip()});
+  if(name==="timeline"&&st.view!=="strip")requestAnimationFrame(renderMini);
+  if(name==="quiz"&&!qz.items.length)makeQuiz();
+}
+TABS.forEach((t,i)=>{const b=$("#tab-"+t);b.onclick=()=>setTab(t,true);b.onkeydown=ev=>{const d=ev.key==="ArrowRight"?1:ev.key==="ArrowLeft"?-1:0;if(!d)return;const n=TABS[(i+d+TABS.length)%TABS.length];setTab(n,true);$("#tab-"+n).focus()}});
+addEventListener("hashchange",()=>setTab(location.hash.slice(1)));
+
+// クリックをまとめて受ける
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-ev],[data-tm],[data-era],[data-cat],[data-mock],[data-q],[data-qn],[data-qs]");if(!b)return;
+  if(b.dataset.q!==undefined){pickQ(+b.dataset.q);return}
+  if(b.dataset.qn){qz.n=+b.dataset.qn;store.set("qn",qz.n);makeQuiz();return}
+  if(b.dataset.qs){qz.scope=b.dataset.qs;makeQuiz();return}
+  if(b.dataset.mock){if(b.dataset.mock==="2"){st.mock2=!st.mock2;b.setAttribute("aria-pressed",st.mock2);renderTerms()}else{st.mock=!st.mock;b.setAttribute("aria-pressed",st.mock);renderTL()}return}
+  if(b.dataset.cat){const inTerms=!!b.closest("#filters2");const set=inTerms?st.cats2:st.cats;const k=b.dataset.cat;set.has(k)?set.delete(k):set.add(k);b.setAttribute("aria-pressed",set.has(k));inTerms?renderTerms():renderTL();return}
+  if(b.dataset.era){const id=b.dataset.era;setTab("timeline",true);if(!visibleEvents().some(e=>eraOf(e.y).id===id)){st.cats=new Set();st.mock=false;st.q="";renderFilters();renderTL()}const fe=visibleEvents().find(e=>eraOf(e.y).id===id);if(st.view==="strip"){const s=$("#strip");const p=lay.find(l=>l.id===fe.id);if(p)s.scrollTo({left:Math.max(0,p.x-260),behavior:"smooth"})}else $("#lh-"+id)?.scrollIntoView({behavior:"smooth"});return}
+  if(b.dataset.ev){showEvent(b.dataset.ev);return}
+  if(b.dataset.tm)showTerm(b.dataset.tm);
+});
+document.addEventListener("input",ev=>{
+  if(ev.target.id==="q"){st.q=ev.target.value.trim();renderTL()}
+  if(ev.target.id==="q2"){st.q2=ev.target.value.trim();renderTerms()}
+});
+$("#quiz").addEventListener("change",ev=>{st.quiz=ev.target.checked;st.revealed.clear();renderTerms()});
+$("#scrim").onclick=closeSheet;$("#close").onclick=closeSheet;
+addEventListener("keydown",ev=>{if(!$("#sheet").classList.contains("open"))return;if(ev.key==="Escape")closeSheet();if(ctx&&ctx.type==="ev"){if(ev.key==="ArrowRight")$("#next")?.click();if(ev.key==="ArrowLeft")$("#prev")?.click()}});
+// スマホ：シートを下へはらうと閉じる
+let sy=null;$("#sheet").addEventListener("touchstart",e=>{sy=$("#sh-body").scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+$("#sheet").addEventListener("touchend",e=>{if(sy!==null&&e.changedTouches[0].clientY-sy>90&&innerWidth<760)closeSheet();sy=null},{passive:true});
+
+renderFilters();renderTerms();renderList();
+setTab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):store.get("tab","timeline"));
+setView(st.view);
+}
+</script>
+</body>
+</html>
